@@ -90,4 +90,4 @@ fully offline without any of these — they're only for optionally syncing expor
 
 ## License
 
-[MIT](LICENSE) — replace the copyright holder with your name.
+[MIT](LICENSE) © 2026 Andre Bautista

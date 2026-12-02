@@ -1,0 +1,32 @@
+{
+  "name": "iqc-station-tester",
+  "version": "1.0.0",
+  "description": "IQC Station Tester — desktop wrapper for the Incoming Quality Control inspection app",
+  "main": "main.js",
+  "author": "Andre Bautista",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build-win": "electron-builder build --win",
+    "build-mac": "electron-builder build --mac"
+  },
+  "build": {
+    "appId": "com.example.iqc-station",
+    "productName": "IQC Station Tester",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "app.html", "assets/**/*"],
+    "win": { "target": "nsis", "icon": "assets/icon.ico" },
+    "mac": { "target": "dmg", "icon": "assets/icon.icns", "category": "public.app-category.productivity" },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "IQC Station Tester"
+    }
+  },
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}
