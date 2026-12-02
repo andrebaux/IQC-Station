@@ -291,7 +291,7 @@ function render() {
               <input class="comp-inp${isGen?' gen-inp':''}"
                 id="code-${escH(code)}" data-orig="${escH(code)}" data-type="code"
                 type="text" value="${isGen?'':escH(code)}"
-                placeholder="${isGen?'e.g. 10-206':escH(code)}"
+                placeholder="${isGen?'e.g. XX-000':escH(code)}"
                 autocomplete="off" spellcheck="false" oninput="updateStatus()"/>
             </div>
             <div class="comp-field" style="flex:1;min-width:180px;">
@@ -299,7 +299,7 @@ function render() {
               <input class="comp-inp${isGen?' gen-inp':''}"
                 id="name-${escH(code)}" data-orig="${escH(code)}" data-type="name"
                 type="text" value="${escH(displayName)}"
-                placeholder="${isGen?'e.g. Zen CapTouch Lid':escH(d.name)}"
+                placeholder="${isGen?'e.g. Sample Part Lid':escH(d.name)}"
                 autocomplete="off" spellcheck="false" oninput="updateStatus()"/>
             </div>
           </div>

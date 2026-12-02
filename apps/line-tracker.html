@@ -345,7 +345,7 @@ html,body{height:100%;width:100%;font-family:var(--sans);background:var(--dark);
 
       <div class="field">
         <label>Your name</label>
-        <input type="text" id="inp-name" placeholder="e.g. Andre" autocomplete="off" spellcheck="false">
+        <input type="text" id="inp-name" placeholder="e.g. Alex" autocomplete="off" spellcheck="false">
       </div>
 
       <!-- Manual component — shown when no preset loaded -->
@@ -353,11 +353,11 @@ html,body{height:100%;width:100%;font-family:var(--sans);background:var(--dark);
         <div style="display:flex;gap:10px;">
           <div class="field" style="flex:0 0 120px;">
             <label>Product code <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
-            <input type="text" id="inp-comp-no" placeholder="e.g. 10-206" autocomplete="off" spellcheck="false">
+            <input type="text" id="inp-comp-no" placeholder="e.g. XX-000" autocomplete="off" spellcheck="false">
           </div>
           <div class="field" style="flex:1;">
             <label>Component name <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
-            <input type="text" id="inp-comp-name" placeholder="e.g. Zen CapTouch" autocomplete="off" spellcheck="false">
+            <input type="text" id="inp-comp-name" placeholder="e.g. Sample Part" autocomplete="off" spellcheck="false">
           </div>
         </div>
       </div>
@@ -370,7 +370,7 @@ html,body{height:100%;width:100%;font-family:var(--sans);background:var(--dark);
       <div class="field">
         <label>PO number <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
         <div style="display:flex;gap:10px;align-items:center;">
-          <input type="text" id="inp-po" placeholder="e.g. PO-4521" autocomplete="off" spellcheck="false" style="flex:1;">
+          <input type="text" id="inp-po" placeholder="e.g. PO-0000" autocomplete="off" spellcheck="false" style="flex:1;">
           <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mid);white-space:nowrap;cursor:pointer;user-select:none;">
             <input type="checkbox" id="inp-no-po" onchange="toggleNoPO()" style="width:14px;height:14px;cursor:pointer;">
             No PO
@@ -380,7 +380,7 @@ html,body{height:100%;width:100%;font-family:var(--sans);background:var(--dark);
 
       <div class="field">
         <label>Batch number <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
-        <input type="text" id="inp-batch" placeholder="e.g. WS2627 or MCH" autocomplete="off" spellcheck="false">
+        <input type="text" id="inp-batch" placeholder="e.g. LOT-0000 or REF" autocomplete="off" spellcheck="false">
       </div>
 
       <!-- Resume from CSV -->
@@ -667,7 +667,7 @@ function setBatchPlaceholder() {
   const yy = String(year).slice(-2);
   const ww = String(week).padStart(2, '0');
   const el = document.getElementById('inp-batch');
-  if (el) el.placeholder = `e.g. WS${yy}${ww} or MCH`;
+  if (el) el.placeholder = `e.g. LOT${yy}${ww} or REF`;
 }
 
 // ══ KEYBOARD ═════════════════════════════════════════════════════════════════

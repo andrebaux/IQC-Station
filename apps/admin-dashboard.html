@@ -663,7 +663,7 @@ function parseCSV(text, filename) {
     if (isNaN(unitNum) || unitNum < 1) continue;
 
     const localTime  = cols[1] || '';
-    const compRaw    = cols[2] || '';  // "10-206 Zen CapTouch"
+    const compRaw    = cols[2] || '';  // "XX-000 Sample Part"
     const result     = cols[3] || '';
     const failReason = cols[4] || '';
     const gapMs      = parseFloat(cols[6]) || null;
