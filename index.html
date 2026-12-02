@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IQC Station</title>
+<meta name="description" content="A zero-install toolkit for incoming quality-control inspection — log parts pass/fail, get instant dashboards and a day plan. Runs fully offline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#18212b; --muted:#5d6b7a; --line:#d3dae2;
+  --accent:#e0561f; --accent-ink:#fff;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif; --f-body:"Barlow",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f151c; --panel:#161e27; --ink:#e6ecf2; --muted:#93a1b0; --line:#2a3642; --accent:#ff7a45; --accent-ink:#1a0d06; color-scheme:dark;
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);line-height:1.5;padding:16px}
+.wrap{max-width:860px;margin:0 auto;padding:32px 0 56px}
+.disp{font-family:var(--f-display);letter-spacing:.02em}
+.mono{font-family:var(--f-mono)}
+header{margin-bottom:8px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand .mark{font-family:var(--f-display);font-weight:700;font-size:40px;color:var(--accent);line-height:1}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:34px}
+.tag{color:var(--muted);margin:10px 0 6px;max-width:60ch}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding:6px 0 6px 12px;margin:18px 0 28px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+a.card{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:18px 20px;text-decoration:none;color:inherit;transition:transform .12s,border-color .12s,box-shadow .12s}
+a.card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 10px 24px rgb(0 0 0/.10)}
+a.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card .h{font-family:var(--f-display);font-weight:600;font-size:19px;display:flex;align-items:center;gap:8px}
+.card .d{font-size:14px;color:var(--muted)}
+.card .go{margin-top:4px;font-size:12px;font-family:var(--f-mono);color:var(--accent)}
+.foot{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+.foot a{color:var(--accent);text-decoration:none}
+.foot a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mark">IQC</span><h1>Station</h1></div>
+    <p class="tag">A zero-install toolkit for incoming quality-control inspection. Log parts pass/fail from the keyboard; that data flows into a dashboard, a cleanup tool, and a day planner. Fully offline, crash-safe, no server.</p>
+  </header>
+
+  <p class="note">Live demo — all data is synthetic. Load <span class="mono">samples/sample_session.csv</span> into the Admin Dashboard to see it work.</p>
+
+  <main class="grid">
+    <a class="card" href="apps/line-tracker.html">
+      <span class="h">▶ Line Tracker</span>
+      <span class="d">Real-time floor logger. Keyboard-driven pass/fail, auto-saves every unit, resume after a crash.</span>
+      <span class="go">Open app →</span>
+    </a>
+    <a class="card" href="apps/admin-dashboard.html">
+      <span class="h">▦ Admin Dashboard</span>
+      <span class="d">Drop in session CSVs for pass-rate &amp; throughput trends, defect heatmaps, and a day planner.</span>
+      <span class="go">Open app →</span>
+    </a>
+    <a class="card" href="apps/csv-component-editor.html">
+      <span class="h">✎ CSV Component Editor</span>
+      <span class="d">Clean a saved session: rename part codes, consolidate defect reasons, review timing.</span>
+      <span class="go">Open app →</span>
+    </a>
+    <a class="card" href="apps/template-builder.html">
+      <span class="h">⊞ Template Builder</span>
+      <span class="d">Build consistent failure-reason presets that the Line Tracker loads.</span>
+      <span class="go">Open app →</span>
+    </a>
+  </main>
+
+  <div class="foot">
+    <a href="https://github.com/YOUR_USERNAME/iqc-station">Source on GitHub</a>
+    <a href="docs/ARCHITECTURE.md">Architecture</a>
+    <span>MIT licensed · built with Claude</span>
+  </div>
+</div>
+</body>
+</html>
