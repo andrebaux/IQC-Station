@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IQC Station — CSV Component Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --dark:#111110;--dark2:#1C1C1A;--dark3:#272725;--dark4:#323230;
+  --off-w:#F5F4EE;--mid:#6B6A64;--border:#2E2E2C;
+  --pass:#3D9B30;--fail:#C43535;--accent:#E8E000;
+  --sans:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;--r:8px;
+}
+html,body{min-height:100%;font-family:var(--sans);background:var(--dark);color:var(--off-w);}
+header{position:sticky;top:0;z-index:100;background:var(--dark2);border-bottom:1px solid var(--border);padding:0 24px;height:50px;display:flex;align-items:center;justify-content:space-between;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{width:28px;height:28px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-co{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mid);}
+.brand-app{font-size:13px;font-weight:600;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+#file-badge{font-size:11px;color:var(--mid);font-family:var(--mono);}
+.hdr-btn{padding:5px 13px;font-size:11px;font-weight:600;border-radius:5px;border:1px solid var(--border);background:var(--dark3);color:var(--mid);cursor:pointer;font-family:var(--sans);transition:all .12s;}
+.hdr-btn:hover{color:var(--off-w);border-color:var(--mid);}
+#drop-screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:var(--dark);z-index:50;padding:40px;}
+#drop-screen.hidden{display:none;}
+.drop-box{border:1.5px dashed var(--dark4);border-radius:14px;padding:56px 80px;text-align:center;cursor:pointer;background:var(--dark2);max-width:460px;width:100%;transition:all .15s;}
+.drop-box:hover,.drop-box.over{border-color:var(--accent);}
+.drop-box h2{font-size:18px;font-weight:700;margin:12px 0 8px;}
+.drop-box p{font-size:13px;color:var(--mid);line-height:1.6;}
+.drop-hint{font-size:12px;color:var(--mid);}
+#main{display:none;max-width:900px;margin:0 auto;padding:28px 24px;}
+#main.visible{display:block;}
+.summary-bar{background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.summary-info{display:flex;gap:16px;flex-wrap:wrap;}
+.s-item{display:flex;flex-direction:column;gap:2px;}
+.s-val{font-size:16px;font-weight:700;font-family:var(--mono);}
+.s-label{font-size:10px;color:var(--mid);text-transform:uppercase;letter-spacing:.07em;}
+.gen-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(232,224,0,.1);border:1px solid rgba(232,224,0,.3);border-radius:4px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--accent);}
+.comp-section{background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);margin-bottom:14px;overflow:hidden;}
+.comp-header{padding:14px 18px;border-bottom:1px solid var(--border);}
+.comp-header.is-gen{border-left:3px solid var(--accent);}
+.comp-header.is-normal{border-left:3px solid var(--dark4);}
+.comp-fields{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.comp-field{display:flex;flex-direction:column;gap:4px;}
+.comp-field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);}
+.comp-inp{padding:8px 12px;background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:600;color:var(--off-w);outline:none;transition:border-color .12s;width:100%;}
+.comp-inp:focus{border-color:var(--accent);}
+.comp-inp.gen-inp{border-color:rgba(232,224,0,.4);}
+.comp-inp.gen-inp:focus{border-color:var(--accent);}
+.comp-stats{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;font-family:var(--mono);padding-top:8px;border-top:1px solid var(--border);margin-top:4px;}
+.cs-pass{color:var(--pass);}
+.cs-fail{color:var(--fail);}
+.cs-time{color:var(--mid);}
+.comp-log-toggle{width:100%;padding:8px 18px;background:none;border:none;color:var(--mid);font-size:11px;cursor:pointer;text-align:left;font-family:var(--sans);transition:color .1s;display:flex;align-items:center;gap:6px;}
+.comp-log-toggle:hover{color:var(--off-w);}
+.comp-log{display:none;border-top:1px solid var(--border);overflow-x:auto;}
+.comp-log.open{display:block;}
+.comp-log table{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--mono);}
+.comp-log th{padding:7px 14px;color:var(--mid);text-align:left;border-bottom:1px solid var(--border);font-size:10px;}
+.comp-log td{padding:6px 14px;border-bottom:1px solid var(--border);}
+.comp-log tr:last-child td{border-bottom:none;}
+.r-pass{color:var(--pass);font-weight:600;}
+.r-fail{color:var(--fail);font-weight:600;}
+.actions{position:sticky;bottom:0;background:var(--dark);border-top:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.actions-left{font-size:12px;color:var(--mid);}
+.actions-right{display:flex;gap:10px;}
+.act-btn{padding:10px 20px;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;border:none;transition:opacity .15s;}
+.act-btn:hover{opacity:.85;}
+.act-btn.p{background:var(--accent);color:var(--dark);}
+.act-btn.s{background:var(--dark2);color:var(--off-w);border:1px solid var(--border);}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--dark2);color:var(--off-w);font-size:12px;padding:9px 18px;border-radius:6px;border:1px solid var(--border);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:200;}
+#toast.show{opacity:1;}
+/* ── DEFECT EDITOR ── */
+.defect-toggle{width:100%;padding:8px 18px;background:none;border:none;border-top:1px solid var(--border);color:var(--mid);font-size:11px;cursor:pointer;text-align:left;font-family:var(--sans);transition:color .1s;display:flex;align-items:center;gap:6px;}
+.defect-toggle:hover{color:var(--off-w);}
+.defect-panel{display:none;border-top:1px solid var(--border);padding:14px 18px;background:rgba(0,0,0,.15);}
+.defect-panel.open{display:block;}
+.defect-panel-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--mid);margin-bottom:12px;}
+.defect-rows{display:flex;flex-direction:column;gap:8px;}
+.defect-row{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);}
+.defect-count{font-size:11px;font-family:var(--mono);color:var(--fail);min-width:32px;font-weight:700;}
+.defect-inp{flex:1;padding:6px 10px;background:var(--dark2);border:1px solid var(--dark4);border-radius:5px;font-family:var(--sans);font-size:12px;color:var(--off-w);outline:none;transition:border-color .12s;}
+.defect-inp:focus{border-color:var(--accent);}
+.defect-apply{padding:5px 10px;font-size:11px;border-radius:4px;border:1px solid var(--dark4);background:none;color:var(--mid);cursor:pointer;font-family:var(--sans);transition:all .1s;white-space:nowrap;}
+.defect-apply:hover{color:var(--accent);border-color:var(--accent);}
+.defect-del{padding:5px 8px;font-size:13px;border-radius:4px;border:none;background:none;color:var(--dim);cursor:pointer;transition:color .1s;flex-shrink:0;}
+.defect-del:hover{color:var(--fail);}
+.defect-empty{font-size:12px;color:var(--dim);padding:4px 0;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">
+      <svg width="18" height="18" viewBox="0 0 100 100">
+        <polygon points="50,8 79,26 79,64 50,82 21,64 21,26" fill="none" stroke="#111" stroke-width="10"/>
+        <polyline points="30,54 42,68 72,30" fill="none" stroke="#111" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div><div class="brand-co">IQC Station</div><div class="brand-app">CSV Component Editor</div></div>
+  </div>
+  <div class="hdr-right">
+    <span id="file-badge"></span>
+    <button class="hdr-btn" onclick="document.getElementById('csv-in').click()">⬆ Load another CSV</button>
+    <input type="file" id="csv-in" accept=".csv" style="display:none;" onchange="handleFile(event)"/>
+  </div>
+</header>
+
+<div id="drop-screen">
+  <div style="text-align:center;">
+    <div style="font-size:13px;font-weight:700;margin-bottom:4px;">CSV Component Editor</div>
+    <div style="font-size:12px;color:var(--mid);">Edit component names, part numbers — re-export in Line Tracker format</div>
+  </div>
+  <div class="drop-box" id="drop-box" onclick="document.getElementById('csv-in').click()">
+    <div style="font-size:36px;">📋</div>
+    <h2>Drop a Line Tracker CSV</h2>
+    <p>Drop any session CSV exported from the IQC Line Tracker.<br>Edit components and re-export a clean file.</p>
+  </div>
+  <div class="drop-hint">All changes stay local · nothing is uploaded</div>
+</div>
+
+<div id="main">
+  <div class="summary-bar">
+    <div class="summary-info">
+      <div class="s-item"><div class="s-val" id="s-total">—</div><div class="s-label">Total units</div></div>
+      <div class="s-item"><div class="s-val" id="s-pass" style="color:var(--pass);">—</div><div class="s-label">Passed</div></div>
+      <div class="s-item"><div class="s-val" id="s-fail" style="color:var(--fail);">—</div><div class="s-label">Failed</div></div>
+      <div class="s-item"><div class="s-val" id="s-avg">—</div><div class="s-label">Avg time/unit</div></div>
+      <div class="s-item"><div class="s-val" id="s-fast" style="color:var(--pass);">—</div><div class="s-label">Fastest unit</div></div>
+      <div class="s-item"><div class="s-val" id="s-uph" style="color:var(--accent);">—</div><div class="s-label">Units/hr</div></div>
+      <div class="s-item"><div class="s-val" id="s-tester">—</div><div class="s-label">Tester</div></div>
+      <div class="s-item"><div class="s-val" id="s-date">—</div><div class="s-label">Date</div></div>
+    </div>
+    <div id="gen-notice" style="display:none;"><div class="gen-badge">⚠ GEN found — rename below</div></div>
+  </div>
+  <div id="comp-sections"></div>
+  <div style="height:80px;"></div>
+</div>
+
+<div class="actions" id="actions" style="display:none;">
+  <div class="actions-left" id="actions-status"></div>
+  <div class="actions-right">
+    <button class="act-btn s" onclick="resetFile()">✕ Close</button>
+    <button class="act-btn p" onclick="exportCSV()">⬇ Export clean CSV</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let _rows = [], _meta = {}, _filename = '';
+
+// ── DROP / LOAD ───────────────────────────────────────────────────────────────
+const dropBox = document.getElementById('drop-box');
+dropBox.addEventListener('dragover',  e => { e.preventDefault(); dropBox.classList.add('over'); });
+dropBox.addEventListener('dragleave', () => dropBox.classList.remove('over'));
+dropBox.addEventListener('drop', e => { e.preventDefault(); dropBox.classList.remove('over'); const f=e.dataTransfer.files[0]; if(f&&f.name.endsWith('.csv')) loadFile(f); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); const f=[...e.dataTransfer.files].find(f=>f.name.endsWith('.csv')); if(f) loadFile(f); });
+function handleFile(e) { if(e.target.files[0]) loadFile(e.target.files[0]); e.target.value=''; }
+function loadFile(file) { _filename=file.name.replace(/\.csv$/i,''); const r=new FileReader(); r.onload=e=>parseAndRender(e.target.result); r.readAsText(file); }
+
+// ── CSV PARSER ────────────────────────────────────────────────────────────────
+function parseAndRender(text) {
+  const lines = text.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#'));
+  _meta = {}; _rows = [];
+
+  const headerIdx = lines.findIndex(l=>/^(unit|screen)\s*#/i.test(l));
+  if (headerIdx<0) { toast('Could not find log data in this file.'); return; }
+
+  // Parse ALL summary key/value pairs
+  lines.forEach(l => {
+    const parts = l.split(','); const k=parts[0].trim().toLowerCase(); const v=(parts.slice(1).join(','))||'';
+    if (k==='tester')                _meta.tester = v.trim();
+    if (k==='date')                  _meta.date   = v.trim();
+    if (k==='total')                 _meta.total  = v.trim();
+    if (k==='passed')                _meta.passed = v.trim();
+    if (k==='failed')                _meta.failed = v.trim();
+    if (k==='avg gap (ms)')          _meta.avgMs  = parseFloat(v)||null;
+    if (k==='fastest (ms)')          _meta.fastMs = parseFloat(v)||null;
+    if (k==='slowest (ms)')          _meta.slowMs = parseFloat(v)||null;
+    if (k==='units per hour')        _meta.uph    = parseFloat(v)||null;
+    if (k==='avg fail detect (ms)')  _meta.avgFdMs= parseFloat(v)||null;
+    if (k==='gaps over 10 min (excluded)') _meta.breaks = parseInt(v)||0;
+    // Collect fail reason counts (any key not matching known ones with numeric value)
+    const knownKeys = new Set(['tester','date','total','passed','failed','avg gap (ms)',
+      'fastest (ms)','slowest (ms)','units per hour','avg fail detect (ms)',
+      'gaps over 10 min (excluded)','components','product','screen #','unit #']);
+    if (!knownKeys.has(k) && !isNaN(parseInt(v)) && k.length>0) {
+      if (!_meta.failCounts) _meta.failCounts={};
+      _meta.failCounts[parts[0].trim()] = parseInt(v);
+    }
+  });
+
+  // Parse log rows
+  for (let i=headerIdx+1; i<lines.length; i++) {
+    const l=lines[i];
+    if (/^(Tester|Date|Total|Passed|Failed|Avg|Units|Fastest|Slowest|Gaps|Components|Product)/i.test(l)) continue;
+    const cols=splitRow(l);
+    const num=parseInt(cols[0]);
+    if (isNaN(num)||num<1) continue;
+    const compRaw=(cols[2]||'').trim();
+    const spaceIdx=compRaw.indexOf(' ');
+    const compCode = spaceIdx>-1 ? compRaw.slice(0,spaceIdx) : compRaw || 'GEN';
+    const compName = spaceIdx>-1 ? compRaw.slice(spaceIdx+1) : compCode;
+    const gapMs = parseFloat(cols[6])||null;
+    _rows.push({ num, localTime:cols[1]||'', compCode, compName,
+      result:cols[3]||'', failReason:cols[4]||'',
+      gapS:cols[5]||'', gapMs, gapMsRaw:cols[6]||'',
+      failDetS:cols[7]||'', notes:cols[8]||'' });
+  }
+
+  if (!_rows.length) { toast('No log rows found in this file.'); return; }
+  document.getElementById('file-badge').textContent = _filename+'.csv';
+  document.getElementById('drop-screen').classList.add('hidden');
+  document.getElementById('main').classList.add('visible');
+  document.getElementById('actions').style.display='flex';
+  render();
+}
+
+function splitRow(row) {
+  const r=[]; let cur=''; let q=false;
+  for(const ch of row){ if(ch==='"')q=!q; else if(ch===','&&!q){r.push(cur.trim());cur='';}else cur+=ch; }
+  r.push(cur.trim()); return r;
+}
+
+function fmtMs(ms) {
+  if(!ms||ms<=0) return '—';
+  if(ms<60000) return (ms/1000).toFixed(1)+'s';
+  return Math.floor(ms/60000)+'m '+Math.round((ms%60000)/1000)+'s';
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function render() {
+  // Compute timing from log rows if not in meta
+  const allGaps = _rows.map(r=>r.gapMs).filter(g=>g&&g<600000);
+  const avgMs   = _meta.avgMs  || (allGaps.length ? Math.round(allGaps.reduce((a,b)=>a+b,0)/allGaps.length) : null);
+  const fastMs  = _meta.fastMs || (allGaps.length ? Math.min(...allGaps) : null);
+  const slowMs  = _meta.slowMs || (allGaps.length ? Math.max(...allGaps) : null);
+  const uph     = _meta.uph    || (avgMs ? Math.round(3600000/avgMs) : null);
+
+  // Store computed back into meta so export can use them
+  _meta.avgMs  = avgMs;
+  _meta.fastMs = fastMs;
+  _meta.slowMs = slowMs;
+  _meta.uph    = uph;
+
+  // Summary bar
+  document.getElementById('s-total').textContent  = _rows.length;
+  document.getElementById('s-pass').textContent   = _rows.filter(r=>r.result==='Pass').length;
+  document.getElementById('s-fail').textContent   = _rows.filter(r=>r.result==='Fail').length;
+  document.getElementById('s-avg').textContent    = fmtMs(avgMs);
+  document.getElementById('s-fast').textContent   = fmtMs(fastMs);
+  document.getElementById('s-uph').textContent    = uph ? uph+'/hr' : '—';
+  document.getElementById('s-tester').textContent = _meta.tester||'—';
+  document.getElementById('s-date').textContent   = _meta.date||'—';
+
+  // Group by component
+  const comps = {};
+  _rows.forEach(r => {
+    if (!comps[r.compCode]) comps[r.compCode]={name:r.compName,rows:[]};
+    comps[r.compCode].rows.push(r);
+  });
+  document.getElementById('s-comps' )?.remove();
+  document.getElementById('gen-notice').style.display = 'GEN' in comps ? 'block' : 'none';
+
+  document.getElementById('comp-sections').innerHTML = Object.entries(comps)
+    .sort((a,b)=>a[0]==='GEN'?-1:b[0]==='GEN'?1:0)
+    .map(([code,d]) => {
+      const isGen  = code==='GEN';
+      const passes = d.rows.filter(r=>r.result==='Pass').length;
+      const fails  = d.rows.filter(r=>r.result==='Fail').length;
+      const cGaps  = d.rows.map(r=>r.gapMs).filter(g=>g&&g<600000);
+      const cAvg   = cGaps.length ? Math.round(cGaps.reduce((a,b)=>a+b,0)/cGaps.length) : null;
+      const cFast  = cGaps.length ? Math.min(...cGaps) : null;
+      const cUph   = cAvg ? Math.round(3600000/cAvg) : null;
+      const failBreak={};
+      d.rows.filter(r=>r.result==='Fail').forEach(r=>{failBreak[r.failReason]=(failBreak[r.failReason]||0)+1;});
+      const failDetail=Object.entries(failBreak).map(([r,n])=>`${escH(r)}: ${n}`).join(' · ');
+      // Derive current display name (split code from name)
+      const displayName = d.name===code ? '' : d.name;
+      return `
+      <div class="comp-section">
+        <div class="comp-header ${isGen?'is-gen':'is-normal'}">
+          <div class="comp-fields">
+            <div class="comp-field" style="flex:0 0 130px;">
+              <label>Part code ${isGen?'<span style="color:var(--accent);">← fix this</span>':''}</label>
+              <input class="comp-inp${isGen?' gen-inp':''}"
+                id="code-${escH(code)}" data-orig="${escH(code)}" data-type="code"
+                type="text" value="${isGen?'':escH(code)}"
+                placeholder="${isGen?'e.g. 10-206':escH(code)}"
+                autocomplete="off" spellcheck="false" oninput="updateStatus()"/>
+            </div>
+            <div class="comp-field" style="flex:1;min-width:180px;">
+              <label>Component name ${isGen?'<span style="color:var(--accent);">← fix this</span>':''}</label>
+              <input class="comp-inp${isGen?' gen-inp':''}"
+                id="name-${escH(code)}" data-orig="${escH(code)}" data-type="name"
+                type="text" value="${escH(displayName)}"
+                placeholder="${isGen?'e.g. Zen CapTouch Lid':escH(d.name)}"
+                autocomplete="off" spellcheck="false" oninput="updateStatus()"/>
+            </div>
+          </div>
+          <div class="comp-stats">
+            <span>${d.rows.length} units</span>
+            <span class="cs-pass">✓ ${passes} pass</span>
+            ${fails>0?`<span class="cs-fail">✗ ${fails} fail</span>`:''}
+            <span class="cs-time">avg: ${fmtMs(cAvg)}</span>
+            ${cFast?`<span class="cs-time" style="color:var(--pass);">fastest: ${fmtMs(cFast)}</span>`:''}
+            ${cUph?`<span class="cs-time" style="color:var(--accent);">${cUph}/hr</span>`:''}
+            ${failDetail?`<span class="cs-time">${failDetail}</span>`:''}
+          </div>
+        </div>
+        <button class="comp-log-toggle" onclick="toggleLog('log-${escH(code)}',this)">
+          ▶ Show ${d.rows.length} log entries
+        </button>
+        <div class="comp-log" id="log-${escH(code)}">
+          <table>
+            <thead><tr><th>#</th><th>Time</th><th>Result</th><th>Reason</th><th>Gap</th><th>Fail detect</th></tr></thead>
+            <tbody>${d.rows.map(r=>`<tr>
+              <td style="color:var(--mid);">${r.num}</td>
+              <td>${escH(r.localTime)}</td>
+              <td class="${r.result==='Fail'?'r-fail':'r-pass'}">${escH(r.result)}</td>
+              <td style="color:var(--mid);">${r.failReason?escH(r.failReason):'—'}</td>
+              <td style="color:var(--mid);">${r.gapS?r.gapS+'s':'—'}</td>
+              <td style="color:var(--mid);">${r.failDetS?r.failDetS+'s':'—'}</td>
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>
+        ${fails > 0 ? `
+        <button class="defect-toggle" onclick="toggleDefects('defects-${escH(code)}',this)">
+          ✏ Edit ${fails} failure reason${fails!==1?'s':''}
+        </button>
+        <div class="defect-panel" id="defects-${escH(code)}">
+          <div class="defect-panel-title">Failure reasons for [${escH(code)}] — rename or remove</div>
+          <div class="defect-rows" id="dr-${escH(code)}"></div>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+
+  const genInp = document.getElementById('code-GEN') || document.getElementById('name-GEN');
+  if (genInp) setTimeout(()=>genInp.focus(),80);
+  updateStatus();
+}
+
+function toggleLog(id,btn) {
+  const el=document.getElementById(id); const open=el.classList.toggle('open');
+  const count=el.querySelectorAll('tbody tr').length;
+  btn.textContent=(open?'▼ Hide':'▶ Show')+' '+count+' log entries';
+}
+
+function updateStatus() {
+  const genCode = document.getElementById('code-GEN');
+  const genName = document.getElementById('name-GEN');
+  const hasUnnamed = (genCode&&!genCode.value.trim()) || (genName&&!genName.value.trim());
+  const el=document.getElementById('actions-status');
+  el.textContent = hasUnnamed ? '⚠ GEN still incomplete — fill in part code and name above' : '✓ Ready to export';
+  el.style.color = hasUnnamed ? 'var(--accent)' : 'var(--pass)';
+}
+
+// ── DEFECT EDITOR ─────────────────────────────────────────────────────────────
+function toggleDefects(id, btn) {
+  const panel = document.getElementById(id);
+  const open  = panel.classList.toggle('open');
+  btn.textContent = open
+    ? btn.textContent.replace('✏', '▼')
+    : btn.textContent.replace('▼', '✏');
+  if (open) renderDefectRows(id);
+}
+
+function renderDefectRows(panelId) {
+  // panelId = 'defects-CODE'
+  const code  = panelId.replace('defects-', '');
+  const failRows = _rows.filter(r => r.compCode === code && r.result === 'Fail');
+  const counts = {};
+  failRows.forEach(r => { counts[r.failReason||''] = (counts[r.failReason||'']||0)+1; });
+
+  const el = document.getElementById('dr-' + code);
+  if (!el) return;
+
+  if (!Object.keys(counts).length) {
+    el.innerHTML = '<div class="defect-empty">No failures logged for this component.</div>';
+    return;
+  }
+
+  el.innerHTML = Object.entries(counts)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([reason, count]) => `
+      <div class="defect-row">
+        <span class="defect-count">✗ ${count}</span>
+        <input
+          class="defect-inp"
+          data-comp="${escH(code)}"
+          data-orig="${escH(reason)}"
+          type="text"
+          value="${escH(reason)}"
+          placeholder="Rename this reason…"
+          autocomplete="off" spellcheck="false"
+        />
+        <button class="defect-apply" onclick="applyDefectRename('${escH(code)}','${escH(reason)}',this)">Apply</button>
+        <button class="defect-del" onclick="deleteDefectReason('${escH(code)}','${escH(reason)}')" title="Remove — marks as Unspecified">✕</button>
+      </div>`).join('');
+}
+
+function applyDefectRename(code, oldReason, btn) {
+  const row   = btn.closest('.defect-row');
+  const inp   = row.querySelector('.defect-inp');
+  const newReason = inp.value.trim();
+  if (!newReason) { inp.focus(); return; }
+  if (newReason === oldReason) { toast('No change.'); return; }
+
+  let changed = 0;
+  _rows.forEach(r => {
+    if (r.compCode === code && r.result === 'Fail' && r.failReason === oldReason) {
+      r.failReason = newReason;
+      changed++;
+    }
+  });
+
+  // Refresh the defect rows panel
+  renderDefectRows('defects-' + code);
+  // Refresh the log table if it's open
+  const logEl = document.getElementById('log-' + code);
+  if (logEl && logEl.classList.contains('open')) {
+    const comps = {};
+    _rows.forEach(r => { if(!comps[r.compCode]) comps[r.compCode]={name:r.compName,rows:[]}; comps[r.compCode].rows.push(r); });
+    if (comps[code]) {
+      const tbody = logEl.querySelector('tbody');
+      if (tbody) tbody.innerHTML = comps[code].rows.map(r=>`<tr>
+        <td style="color:var(--mid);">${r.num}</td>
+        <td>${escH(r.localTime)}</td>
+        <td class="${r.result==='Fail'?'r-fail':'r-pass'}">${escH(r.result)}</td>
+        <td style="color:var(--mid);">${r.failReason?escH(r.failReason):'—'}</td>
+        <td style="color:var(--mid);">${r.gapS?r.gapS+'s':'—'}</td>
+        <td style="color:var(--mid);">${r.failDetS?r.failDetS+'s':'—'}</td>
+      </tr>`).join('');
+    }
+  }
+  toast(`"${oldReason}" → "${newReason}" · ${changed} row${changed!==1?'s':''} updated`);
+  inp.dataset.orig = newReason;
+}
+
+function deleteDefectReason(code, reason) {
+  if (!confirm(`Mark all "${reason}" failures as "Unspecified"?`)) return;
+  let changed = 0;
+  _rows.forEach(r => {
+    if (r.compCode === code && r.result === 'Fail' && r.failReason === reason) {
+      r.failReason = 'Unspecified';
+      changed++;
+    }
+  });
+  renderDefectRows('defects-' + code);
+  toast(`${changed} row${changed!==1?'s':''} marked as Unspecified`);
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────────────────
+function exportCSV() {
+  // Build rename map: origCode → { newCode, newName }
+  const renameMap = {};
+  document.querySelectorAll('.comp-inp[data-orig][data-type="code"]').forEach(codeInp => {
+    const orig    = codeInp.dataset.orig;
+    const nameInp = document.getElementById('name-'+orig);
+    const newCode = codeInp.value.trim() || orig;
+    const newName = nameInp ? nameInp.value.trim() : '';
+    renameMap[orig] = { newCode, newName };
+  });
+
+  // Apply renames
+  const renamed = _rows.map(r => {
+    const m = renameMap[r.compCode];
+    if (!m) return r;
+    return { ...r, compCode: m.newCode, compName: m.newName || m.newCode };
+  });
+
+  // Recompute timing stats from renamed rows
+  const allGaps  = renamed.map(r=>r.gapMs).filter(g=>g&&g<600000);
+  const avgMs    = allGaps.length ? Math.round(allGaps.reduce((a,b)=>a+b,0)/allGaps.length) : null;
+  const fastMs   = allGaps.length ? Math.min(...allGaps) : null;
+  const slowMs   = allGaps.length ? Math.max(...allGaps) : null;
+  const uph      = avgMs ? Math.round(3600000/avgMs) : null;
+  const passes   = renamed.filter(r=>r.result==='Pass').length;
+  const fails    = renamed.filter(r=>r.result==='Fail').length;
+  const compsOut = [...new Set(renamed.map(r=>r.compCode))].join(' / ');
+  const failCounts={};
+  renamed.filter(r=>r.result==='Fail').forEach(r=>{ failCounts[r.failReason]=(failCounts[r.failReason]||0)+1; });
+
+  // CSV header row
+  const hdrs = ['Unit #','Local Time','Component','Result','Fail Reason','Gap (s)','Gap (ms)','Fail Detect (s)','Notes'];
+  const rows  = renamed.map(r => [
+    r.num, r.localTime,
+    r.compCode + (r.compName&&r.compName!==r.compCode?' '+r.compName:''),
+    r.result, r.failReason, r.gapS, r.gapMsRaw, r.failDetS, r.notes
+  ].join(','));
+
+  const summary = [
+    '', `Tester,${_meta.tester||''}`,
+    `Components,${compsOut}`,
+    `Date,${_meta.date||''}`,
+    `Total,${renamed.length}`,
+    `Passed,${passes}`,
+    `Failed,${fails}`,
+    ...Object.entries(failCounts).map(([r,n])=>`${r},${n}`),
+    `Avg gap (ms),${avgMs||''}`,
+    `Units per hour,${uph||''}`,
+    `Fastest (ms),${fastMs||''}`,
+    `Slowest (ms),${slowMs||''}`,
+    `Avg fail detect (ms),${_meta.avgFdMs||''}`,
+    `Gaps over 10 min (excluded),${_meta.breaks||0}`,
+  ];
+
+  const csv = [
+    `# IQC Station Line Tracker · ${_meta.tester||''} · ${_meta.date||''} [edited]`,
+    hdrs.join(','), ...rows, ...summary
+  ].join('\n');
+
+  // Filename: same format as Line Tracker — Component Tester ddmmyy
+  const firstComp = [...new Set(renamed.map(r=>r.compCode))][0]||'';
+  const d = _meta.date ? _meta.date.replace(/\./g,'-') : new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\//g,'-');
+  const safe = ([firstComp, _meta.tester, d].filter(Boolean).join(' ')).replace(/[/\\?%*:|"<>]/g,'-') + '.csv';
+
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=safe; a.click(); URL.revokeObjectURL(a.href);
+  toast('Exported: '+safe+' ✓');
+}
+
+function resetFile() {
+  _rows=[]; _meta={}; _filename='';
+  document.getElementById('main').classList.remove('visible');
+  document.getElementById('actions').style.display='none';
+  document.getElementById('drop-screen').classList.remove('hidden');
+  document.getElementById('file-badge').textContent='';
+  document.getElementById('comp-sections').innerHTML='';
+}
+
+function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+let _tt=null;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');if(_tt)clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),3000);}
+</script>
+</body>
+</html>

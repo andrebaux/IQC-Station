@@ -1,0 +1,42 @@
+Unit #,Local Time,Component,Result,Fail Reason,Gap (s),Gap (ms),Fail Detect (s),Notes
+1,09:02:14,[103245-1] Aluminium Faceplate,PASS,,0.0,0,,
+2,09:02:41,[103245-1] Aluminium Faceplate,PASS,,27.0,27000,,
+3,09:03:08,[103245-1] Aluminium Faceplate,FAIL,Cosmetic scratch,27.0,27000,4.2,Edge near mounting hole
+4,09:03:35,[103245-1] Aluminium Faceplate,PASS,,27.0,27000,,
+5,09:04:03,[103245-1] Aluminium Faceplate,PASS,,28.0,28000,,
+6,09:04:29,[103245-1] Aluminium Faceplate,PASS,,26.0,26000,,
+7,09:05:01,[103245-1] Aluminium Faceplate,FAIL,Anodising blemish,32.0,32000,5.1,
+8,09:05:28,[103245-1] Aluminium Faceplate,PASS,,27.0,27000,,
+9,09:05:55,[103245-1] Aluminium Faceplate,PASS,,27.0,27000,,
+10,09:06:23,[103245-1] Aluminium Faceplate,PASS,,28.0,28000,,
+11,09:12:40,[220880-3] Rotary Encoder Knob,PASS,,0.0,0,,
+12,09:13:02,[220880-3] Rotary Encoder Knob,PASS,,22.0,22000,,
+13,09:13:25,[220880-3] Rotary Encoder Knob,PASS,,23.0,23000,,
+14,09:13:49,[220880-3] Rotary Encoder Knob,FAIL,Loose fit on shaft,24.0,24000,3.4,Shaft dia under spec
+15,09:14:11,[220880-3] Rotary Encoder Knob,PASS,,22.0,22000,,
+16,09:14:34,[220880-3] Rotary Encoder Knob,PASS,,23.0,23000,,
+17,09:14:58,[220880-3] Rotary Encoder Knob,PASS,,24.0,24000,,
+18,09:15:20,[220880-3] Rotary Encoder Knob,PASS,,22.0,22000,,
+19,09:21:05,[501110-0] USB-C Daughterboard,PASS,,0.0,0,,
+20,09:21:40,[501110-0] USB-C Daughterboard,FAIL,Solder bridge,35.0,35000,6.8,Pins 3-4
+21,09:22:14,[501110-0] USB-C Daughterboard,PASS,,34.0,34000,,
+22,09:22:49,[501110-0] USB-C Daughterboard,PASS,,35.0,35000,,
+23,09:23:22,[501110-0] USB-C Daughterboard,PASS,,33.0,33000,,
+24,09:23:57,[501110-0] USB-C Daughterboard,FAIL,Connector misaligned,35.0,35000,5.5,
+25,09:24:30,[501110-0] USB-C Daughterboard,PASS,,33.0,33000,,
+Tester,A. Operator
+Date,24-06-2026
+Total,25
+Passed,20
+Failed,5
+Cosmetic scratch,1
+Anodising blemish,1
+Loose fit on shaft,1
+Solder bridge,1
+Connector misaligned,1
+Avg gap (ms),27640
+Units per hour,130
+Fastest (ms),22000
+Slowest (ms),35000
+Avg fail detect (ms),5000
+Gaps over 10 min (excluded),2

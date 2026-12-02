@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>IQC Station — IQC Line Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --dark:#111110; --dark2:#1C1C1A; --dark3:#272725; --dark4:#323230;
+  --off-w:#F5F4EE; --mid:#6B6A64; --dim:#3A3A38;
+  --pass:#3D9B30; --pass-bg:#0F2E0B;
+  --fail:#C43535; --fail-bg:#2E0B0B;
+  --accent:#E8E000;
+  --sans:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+  --r:8px;
+}
+html,body{height:100%;width:100%;font-family:var(--sans);background:var(--dark);color:var(--off-w);overflow:hidden;user-select:none;}
+
+/* ── VIEWS ── */
+.view{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.view.off{display:none;}
+
+/* ══ SETUP ══ */
+#v-setup{background:var(--dark);padding:32px 24px;overflow-y:auto;gap:0;justify-content:flex-start;padding-top:40px;}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:32px;align-self:flex-start;max-width:440px;width:100%;}
+.brand-mark{width:34px;height:34px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-name .co{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mid);}
+.brand-name .app{font-size:14px;font-weight:600;color:var(--off-w);}
+
+.setup-card{width:100%;max-width:440px;background:var(--dark2);border:1px solid var(--dark3);border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:18px;align-self:flex-start;}
+.setup-card h2{font-size:18px;font-weight:700;}
+.setup-card .hint{font-size:12px;color:var(--mid);line-height:1.6;margin-top:-10px;}
+
+.field{display:flex;flex-direction:column;gap:5px;}
+.field label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--mid);}
+.field input{padding:11px 13px;background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);font-family:var(--sans);font-size:15px;color:var(--off-w);outline:none;transition:border-color .15s;width:100%;}
+.field input:focus{border-color:var(--accent);}
+
+/* preset drop */
+.pdrop{border:1.5px dashed var(--dark4);border-radius:var(--r);padding:18px;text-align:center;cursor:pointer;transition:all .15s;background:var(--dark3);}
+.pdrop:hover,.pdrop.over{border-color:var(--accent);background:var(--dark4);}
+.pdrop.loaded{border-color:var(--pass);border-style:solid;}
+.pdrop-icon{font-size:20px;margin-bottom:6px;}
+.pdrop-label{font-size:13px;font-weight:600;}
+.pdrop-sub{font-size:11px;color:var(--mid);margin-top:4px;}
+
+/* preset pills */
+.pills{display:flex;flex-wrap:wrap;gap:6px;}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:4px;font-size:11px;font-weight:600;background:var(--dark4);color:var(--off-w);cursor:pointer;border:1.5px solid var(--dark4);transition:all .12s;}
+.pill:hover{border-color:var(--mid);}
+.pill.active-pill{background:rgba(232,224,0,.12);color:var(--accent);border-color:var(--accent);}
+.pill-rm{font-size:13px;color:var(--dim);line-height:1;transition:color .1s;}
+.pill-rm:hover{color:var(--fail);}
+
+.btn-go{width:100%;padding:13px;background:var(--accent);color:var(--dark);border:none;border-radius:var(--r);font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;transition:opacity .15s;}
+.btn-go:hover{opacity:.88;}
+.btn-go:disabled{opacity:.3;cursor:default;}
+
+/* ══ ACTIVE ══ */
+#v-active{background:var(--dark);cursor:pointer;justify-content:center;}
+#v-active:active{background:#0d0d0c;}
+
+.act-bar{position:fixed;top:0;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:var(--dark2);border-bottom:1px solid var(--dark3);z-index:10;}
+.act-left{display:flex;align-items:center;gap:12px;}
+.act-tester{font-size:13px;font-weight:600;}
+.act-comp{font-size:11px;font-family:var(--mono);color:var(--mid);background:var(--dark3);padding:3px 8px;border-radius:4px;cursor:pointer;transition:color .1s;white-space:nowrap;overflow:hidden;max-width:200px;text-overflow:ellipsis;}
+.act-comp:hover{color:var(--off-w);}
+.act-right{display:flex;gap:6px;flex-shrink:0;}
+.hbtn{padding:4px 11px;font-size:11px;font-family:var(--sans);font-weight:600;border-radius:5px;border:1px solid var(--dark3);background:var(--dark3);color:var(--mid);cursor:pointer;transition:all .12s;}
+.hbtn:hover{color:var(--off-w);border-color:var(--mid);}
+.hbtn.red:hover{color:var(--fail);border-color:var(--fail);}
+
+#pause-bar{position:fixed;top:46px;left:0;right:0;background:#2E1E00;border-bottom:1px solid #6b4a00;padding:6px;text-align:center;font-size:12px;font-weight:600;color:#f0c040;display:none;z-index:9;}
+
+/* big count */
+.count-area{display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;}
+.big-num{font-family:var(--mono);font-size:clamp(90px,18vw,190px);font-weight:600;line-height:1;color:var(--off-w);transition:transform .06s,color .08s;}
+.big-num.flash{transform:scale(1.04);color:#fff;}
+.count-label{font-size:13px;color:var(--mid);letter-spacing:.12em;text-transform:uppercase;}
+.count-sub{display:flex;gap:14px;font-size:12px;font-family:var(--mono);color:var(--mid);margin-top:4px;flex-wrap:wrap;justify-content:center;}
+.c-pass{color:var(--pass);}
+.c-fail{color:var(--fail);}
+
+#last-gap{position:fixed;bottom:84px;font-family:var(--mono);font-size:13px;color:var(--dim);transition:color .3s;}
+#last-gap.vis{color:var(--mid);}
+
+.key-hints{position:fixed;bottom:30px;display:flex;align-items:center;gap:12px;font-size:12px;color:var(--mid);flex-wrap:wrap;justify-content:center;padding:0 20px;}
+.kbd{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--dark4);border-radius:5px;padding:2px 8px;font-family:var(--mono);font-size:11px;color:var(--mid);background:var(--dark2);box-shadow:0 2px 0 var(--dark3);}
+.kbd.red{border-color:#4a1a1a;color:#c08080;}
+
+/* ══ COMP PANEL ══ */
+#comp-panel{position:fixed;top:46px;left:0;right:0;bottom:0;background:rgba(0,0,0,.88);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:20;}
+#comp-panel.off{display:none;}
+.cp-title{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mid);}
+.cp-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:640px;padding:0 20px;}
+.cp-btn{padding:14px 20px;background:var(--dark2);border:2px solid var(--dark3);border-radius:10px;cursor:pointer;text-align:center;transition:all .12s;min-width:130px;}
+.cp-btn:hover,.cp-btn.cp-active{border-color:var(--accent);}
+.cp-code{font-size:10px;font-family:var(--mono);color:var(--mid);}
+.cp-name{font-size:13px;font-weight:600;margin-top:3px;}
+.cp-checks{font-size:10px;color:var(--dim);margin-top:4px;}
+.cp-cancel{font-size:12px;color:var(--mid);background:none;border:none;cursor:pointer;text-decoration:underline;padding:8px;}
+
+/* ══ FAIL VIEW ══ */
+#v-fail{background:rgba(0,0,0,.95);z-index:30;gap:20px;padding:28px;}
+#v-fail.off{display:none;}
+.fail-eye{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fail);font-family:var(--mono);}
+.fail-q{font-size:20px;font-weight:700;text-align:center;}
+.fail-comp-label{font-size:12px;color:var(--mid);font-family:var(--mono);}
+.fail-timing{font-size:11px;color:var(--dim);font-family:var(--mono);}
+.fail-grid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:780px;max-height:70vh;overflow-y:auto;padding:4px;}
+
+.fail-opt{
+  padding:clamp(14px,2.5vh,28px) clamp(12px,2vw,20px);
+  background:var(--dark2);border:2px solid var(--dark3);
+  border-radius:12px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  transition:all .13s;font-family:var(--sans);
+  min-width:clamp(140px,20vw,220px);
+  max-width:240px;
+  overflow:hidden;
+}
+.fail-opt:hover{border-color:var(--fail);background:rgba(196,53,53,.1);}
+.fail-opt:active{transform:scale(.96);}
+.fail-opt-label{font-size:clamp(13px,1.8vw,17px);font-weight:700;color:var(--off-w);text-align:center;}
+.fail-opt-key{font-size:10px;color:var(--mid);font-family:var(--mono);border:1px solid var(--dark4);padding:2px 6px;border-radius:3px;}
+.fail-opt-inst{font-size:11px;color:var(--mid);line-height:1.5;text-align:center;font-weight:300;max-width:180px;}
+.fail-other{
+  padding:clamp(14px,2.5vh,28px) clamp(16px,2.5vw,28px);
+  background:var(--dark3);border:1.5px dashed var(--dark4);
+  border-radius:12px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  transition:all .13s;font-family:var(--sans);
+  min-width:clamp(120px,18vw,180px);
+}
+.fail-other:hover{border-color:var(--mid);}
+.fail-cancel-btn{font-size:12px;color:var(--mid);background:none;border:none;cursor:pointer;text-decoration:underline;padding:8px;}
+
+/* ══ DONE ══ */
+#v-done{background:var(--dark);gap:20px;padding:32px 24px;overflow-y:auto;align-items:center;}
+.done-head h2{font-size:26px;font-weight:700;text-align:center;}
+.done-head p{font-size:13px;color:var(--mid);margin-top:5px;text-align:center;}
+.done-autosave{font-size:11px;color:var(--pass);margin-top:5px;font-family:var(--mono);text-align:center;}
+
+/* comp breakdown */
+.comp-cards{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:760px;}
+.comp-card{background:var(--dark2);border:1px solid var(--dark3);border-radius:10px;padding:14px 18px;flex:1;min-width:160px;}
+.cc-header{margin-bottom:10px;}
+.cc-code{font-size:10px;font-family:var(--mono);color:var(--mid);}
+.cc-name{font-size:13px;font-weight:600;margin-top:2px;}
+.cc-row{display:flex;justify-content:space-between;font-size:11px;color:var(--mid);padding:3px 0;border-bottom:1px solid var(--dark3);}
+.cc-row:last-child{border-bottom:none;}
+.cc-val{font-family:var(--mono);color:var(--off-w);font-weight:600;}
+
+/* fail breakdown */
+.fail-breakdown{width:100%;max-width:480px;background:var(--dark2);border:1px solid var(--dark3);border-radius:10px;padding:14px 18px;}
+.fb-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mid);margin-bottom:10px;}
+.fb-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.fb-label{font-size:12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fb-bar-track{flex:2;height:6px;background:var(--dark3);border-radius:3px;overflow:hidden;}
+.fb-bar-fill{height:100%;border-radius:3px;background:var(--fail);}
+.fb-count{font-size:11px;font-family:var(--mono);color:var(--mid);min-width:28px;text-align:right;}
+
+/* overall stats */
+.done-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:420px;}
+.ds{background:var(--dark2);border:1px solid var(--dark3);border-radius:var(--r);padding:14px;text-align:center;}
+.ds-val{font-family:var(--mono);font-size:22px;font-weight:600;}
+.ds-label{font-size:10px;color:var(--mid);text-transform:uppercase;letter-spacing:.07em;margin-top:3px;}
+
+.done-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%;max-width:420px;}
+.done-btn{flex:1;min-width:120px;padding:11px 16px;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s;}
+.done-btn:hover{opacity:.85;}
+.done-btn.p{background:var(--accent);color:var(--dark);}
+.done-btn.s{background:var(--dark2);color:var(--off-w);border:1px solid var(--dark3);}
+
+/* log table */
+.log-wrap{width:100%;max-width:660px;max-height:180px;overflow-y:auto;background:var(--dark2);border:1px solid var(--dark3);border-radius:var(--r);display:none;}
+.log-wrap table{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--mono);}
+.log-wrap th{padding:6px 10px;color:var(--mid);text-align:left;border-bottom:1px solid var(--dark3);font-size:10px;}
+.log-wrap td{padding:5px 10px;border-bottom:1px solid var(--dark3);}
+.log-wrap tr:last-child td{border-bottom:none;}
+
+/* flash / toast */
+#flash{position:fixed;inset:0;background:rgba(255,255,255,.03);pointer-events:none;opacity:0;transition:opacity .07s;z-index:5;}
+#flash.show{opacity:1;}
+#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);background:var(--dark2);color:var(--off-w);font-size:12px;padding:8px 16px;border-radius:6px;border:1px solid var(--dark3);opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:50;}
+#toast.show{opacity:1;}
+
+/* ══ TEMPLATE BUTTON & MODAL ══ */
+#tmpl-btn{
+  position:fixed;bottom:24px;right:24px;z-index:40;
+  width:42px;height:42px;border-radius:50%;
+  background:var(--dark3);border:1px solid var(--dark4);
+  color:var(--mid);font-size:18px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;box-shadow:0 2px 8px rgba(0,0,0,.4);
+}
+#tmpl-btn:hover{background:var(--dark4);color:var(--off-w);border-color:var(--mid);}
+#tmpl-modal{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(0,0,0,.85);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+}
+#tmpl-modal.off{display:none;}
+#tmpl-sheet{
+  background:var(--dark2);border:1px solid var(--dark3);
+  border-radius:14px 14px 0 0;width:100%;max-width:520px;
+  padding:24px;max-height:80vh;overflow-y:auto;
+}
+.tmpl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.tmpl-head h3{font-size:15px;font-weight:700;}
+.tmpl-close{background:none;border:none;color:var(--mid);font-size:20px;cursor:pointer;line-height:1;}
+.tmpl-close:hover{color:var(--off-w);}
+.tmpl-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px;}
+.tmpl-item{
+  background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);
+  padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  cursor:pointer;transition:border-color .12s;
+}
+.tmpl-item:hover{border-color:var(--accent);}
+.tmpl-item-left{flex:1;min-width:0;}
+.tmpl-item-name{font-size:13px;font-weight:600;color:var(--off-w);}
+.tmpl-item-checks{font-size:11px;color:var(--mid);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tmpl-item-btns{display:flex;gap:6px;flex-shrink:0;}
+.tmpl-ibtn{padding:4px 9px;font-size:11px;border-radius:4px;border:1px solid var(--dark4);background:none;color:var(--mid);cursor:pointer;font-family:var(--sans);transition:all .1s;}
+.tmpl-ibtn:hover{color:var(--off-w);border-color:var(--mid);}
+.tmpl-ibtn.del:hover{color:var(--fail);border-color:var(--fail);}
+.tmpl-divider{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:10px;}
+.tmpl-new{display:flex;flex-direction:column;gap:10px;}
+.tmpl-inp{padding:9px 12px;background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;transition:border-color .12s;width:100%;}
+.tmpl-inp:focus{border-color:var(--accent);}
+.tmpl-inp::placeholder{color:var(--dim);}
+.tmpl-checks-wrap{display:flex;flex-direction:column;gap:6px;}
+.tmpl-check-row{display:flex;gap:6px;align-items:center;}
+.tmpl-check-row input{flex:1;}
+.tmpl-add-check{padding:6px 12px;background:none;border:1px dashed var(--dark4);border-radius:var(--r);color:var(--mid);font-size:12px;cursor:pointer;font-family:var(--sans);width:100%;transition:all .12s;}
+.tmpl-add-check:hover{border-color:var(--mid);color:var(--off-w);}
+.tmpl-save-btn{padding:10px;background:var(--accent);color:var(--dark);border:none;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;width:100%;transition:opacity .12s;}
+.tmpl-save-btn:hover{opacity:.88;}
+.tmpl-empty{font-size:12px;color:var(--dim);text-align:center;padding:16px 0;}
+
+/* ══ SESSION HISTORY ══ */
+#hist-btn{
+  position:fixed;bottom:24px;left:24px;z-index:40;
+  display:none;align-items:center;gap:6px;
+  padding:8px 14px;border-radius:20px;
+  background:var(--dark3);border:1px solid var(--dark4);
+  color:var(--mid);font-size:12px;font-weight:600;cursor:pointer;
+  font-family:var(--sans);transition:all .15s;
+  box-shadow:0 2px 8px rgba(0,0,0,.4);
+}
+#hist-btn:hover{color:var(--off-w);border-color:var(--mid);}
+#hist-modal{
+  position:fixed;inset:0;z-index:50;
+  background:rgba(0,0,0,.88);backdrop-filter:blur(4px);
+  display:flex;align-items:flex-end;justify-content:center;
+}
+#hist-modal.off{display:none;}
+#hist-sheet{
+  background:var(--dark2);border:1px solid var(--dark3);
+  border-radius:14px 14px 0 0;width:100%;max-width:600px;
+  padding:24px;max-height:80vh;overflow-y:auto;display:flex;flex-direction:column;gap:14px;
+}
+.hist-head{display:flex;align-items:center;justify-content:space-between;}
+.hist-head h3{font-size:15px;font-weight:700;}
+.hist-close{background:none;border:none;color:var(--mid);font-size:20px;cursor:pointer;line-height:1;}
+.hist-close:hover{color:var(--off-w);}
+.hist-item{
+  background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);
+  padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.hist-item-left{flex:1;min-width:0;}
+.hist-item-title{font-size:13px;font-weight:600;color:var(--off-w);}
+.hist-item-sub{font-size:11px;color:var(--mid);margin-top:3px;font-family:var(--mono);}
+.hist-item-stats{display:flex;gap:10px;font-size:11px;font-family:var(--mono);flex-shrink:0;}
+.hist-pass{color:var(--pass);}
+.hist-fail{color:var(--fail);}
+.hist-del{
+  padding:5px 10px;font-size:11px;border-radius:4px;
+  border:1px solid var(--dark4);background:none;color:var(--mid);
+  cursor:pointer;font-family:var(--sans);transition:all .1s;flex-shrink:0;
+}
+.hist-del:hover{color:var(--fail);border-color:var(--fail);}
+.hist-empty{font-size:12px;color:var(--dim);text-align:center;padding:20px 0;}
+.hist-clear{
+  padding:8px;background:none;border:1px solid var(--dark4);
+  border-radius:var(--r);color:var(--mid);font-size:11px;
+  cursor:pointer;font-family:var(--sans);transition:all .1s;align-self:flex-start;
+}
+.hist-clear:hover{color:var(--fail);border-color:var(--fail);}
+/* ── RESUME BANNER ── */
+#resume-banner{
+  width:100%;max-width:440px;
+  background:rgba(232,224,0,.05);border:1px solid rgba(232,224,0,.2);
+  border-radius:var(--r);padding:14px 16px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.resume-title{font-size:12px;font-weight:700;color:var(--mid);text-transform:uppercase;letter-spacing:.08em;}
+.resume-meta{font-size:12px;color:var(--mid);line-height:1.6;}
+.resume-btns{display:flex;gap:8px;}
+.resume-btn{padding:8px 16px;border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;border:none;transition:opacity .15s;}
+.resume-btn:hover{opacity:.85;}
+.resume-btn.p{background:var(--accent);color:var(--dark);}
+.resume-btn.s{background:var(--dark3);color:var(--mid);border:1px solid var(--dark4);}
+.resume-btn.s:hover{color:var(--off-w);}
+#resume-drop:hover,#resume-drop.over{border-color:var(--accent)!important;color:var(--off-w)!important;}
+</style>
+</head>
+<body>
+
+<!-- ══ SETUP ══ -->
+<div class="view" id="v-setup">
+  <div style="width:100%;max-width:440px;">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 100 100">
+          <polygon points="50,8 79,26 79,64 50,82 21,64 21,26" fill="none" stroke="#111" stroke-width="10"></polygon>
+          <polyline points="30,54 42,68 72,30" fill="none" stroke="#111" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"></polyline>
+        </svg>
+      </div>
+      <div class="brand-name">
+        <div class="co">IQC Station</div>
+        <div class="app">IQC Line Tracker</div>
+      </div>
+    </div>
+
+    <div class="setup-card">
+      <div>
+        <h2>Start a session</h2>
+        <p class="hint">Import your IQC presets — failure reasons come from the visual checks you defined there.</p>
+      </div>
+
+      <!-- Preset drop -->
+      <div>
+        <div class="field" style="margin-bottom:8px;"><label>Component presets</label></div>
+        <div class="pdrop" id="pdrop" onclick="document.getElementById(&#39;pfile&#39;).click()">
+          <div class="pdrop-icon">📂</div>
+          <div class="pdrop-label">Drop IQC preset JSON here</div>
+          <div class="pdrop-sub">Same .json exported from IQC Tester · or click to browse</div>
+          <input type="file" id="pfile" accept=".json" style="display:none;" onchange="loadPresetFile(event)">
+        </div>
+        <div class="pills" id="pills" style="margin-top:10px;"></div>
+        <div id="no-preset-note" style="font-size:11px;color:var(--dim);margin-top:6px;display:none;">No preset — failures will be logged as "Unspecified".</div>
+      </div>
+
+      <div class="field">
+        <label>Your name</label>
+        <input type="text" id="inp-name" placeholder="e.g. Andre" autocomplete="off" spellcheck="false">
+      </div>
+
+      <!-- Manual component — shown when no preset loaded -->
+      <div id="manual-comp-wrap" style="display: block;">
+        <div style="display:flex;gap:10px;">
+          <div class="field" style="flex:0 0 120px;">
+            <label>Product code <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
+            <input type="text" id="inp-comp-no" placeholder="e.g. 10-206" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field" style="flex:1;">
+            <label>Component name <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
+            <input type="text" id="inp-comp-name" placeholder="e.g. Zen CapTouch" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Target units <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
+        <input type="number" id="inp-target" placeholder="e.g. 200" min="1" step="1" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label>PO number <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="text" id="inp-po" placeholder="e.g. PO-4521" autocomplete="off" spellcheck="false" style="flex:1;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mid);white-space:nowrap;cursor:pointer;user-select:none;">
+            <input type="checkbox" id="inp-no-po" onchange="toggleNoPO()" style="width:14px;height:14px;cursor:pointer;">
+            No PO
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Batch number <span style="font-weight:400;color:var(--mid);">(optional)</span></label>
+        <input type="text" id="inp-batch" placeholder="e.g. WS2627 or MCH" autocomplete="off" spellcheck="false">
+      </div>
+
+      <!-- Resume from CSV -->
+      <div id="resume-banner">
+        <div class="resume-title">↩ Resume a previous session</div>
+        <div id="resume-drop"
+          onclick="document.getElementById('resume-csv-in').click()"
+          style="border:1.5px dashed rgba(232,224,0,.3);border-radius:var(--r);padding:12px;text-align:center;cursor:pointer;transition:border-color .15s;font-size:12px;color:var(--mid);">
+          Drop an auto-saved CSV here to continue it
+          <input type="file" id="resume-csv-in" accept=".csv" style="display:none;" onchange="loadResumeCSV(event)"/>
+        </div>
+        <div class="resume-meta" id="resume-meta" style="display:none;"></div>
+        <div class="resume-btns" id="resume-btns" style="display:none;">
+          <button class="resume-btn p" onclick="confirmResume()">Resume →</button>
+          <button class="resume-btn s" onclick="cancelResume()">Cancel</button>
+        </div>
+      </div>
+
+      <button class="btn-go" id="btn-go" onclick="startSession()">Start inspection →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ACTIVE ══ -->
+<div class="view off" id="v-active" onclick="logPass()">
+
+  <div class="act-bar">
+    <div class="act-left">
+      <span class="act-tester" id="disp-name"></span>
+      <span class="act-comp" id="disp-comp" onclick="event.stopPropagation();openCompPanel()" title="Tap to switch">▾ <span id="disp-comp-text"></span></span>
+    </div>
+    <div class="act-right">
+      <button class="hbtn" id="undo-btn" onclick="event.stopPropagation();undoLast()" style="display:none;">↩</button>
+      <button class="hbtn" onclick="event.stopPropagation();togglePause()">⏸</button>
+      <button class="hbtn red" onclick="event.stopPropagation();endSession()">End</button>
+    </div>
+  </div>
+
+  <div id="pause-bar" onclick="event.stopPropagation();togglePause()">⏸ Paused — tap here or press P to resume</div>
+
+  <!-- Component switcher -->
+  <div id="comp-panel" class="off">
+    <div class="cp-title">Switch component</div>
+    <div class="cp-grid" id="cp-grid"></div>
+    <button class="cp-cancel" onclick="closeCompPanel()">Cancel</button>
+  </div>
+
+  <div class="count-area">
+    <div class="big-num" id="big-num">0</div>
+    <div class="count-label" id="unit-label">units inspected</div>
+    <div class="count-sub" id="count-sub"></div>
+    <div id="target-disp" style="font-size:12px;font-family:var(--mono);color:var(--dim);margin-top:4px;"></div>
+  </div>
+
+  <div id="last-gap"></div>
+  <div class="key-hints">
+    <span class="kbd">Enter</span><span>pass</span>
+    <span style="color:var(--dim);">·</span>
+    <span class="kbd red">F</span><span>fail</span>
+    <span style="color:var(--dim);">·</span>
+    <span class="kbd">⌫</span><span>undo</span>
+    <span style="color:var(--dim);">·</span>
+    <span class="kbd">S</span><span>switch</span>
+    <span style="color:var(--dim);">·</span>
+    <span class="kbd">T</span><span>templates</span>
+    <span style="color:var(--dim);">·</span>
+    <span class="kbd">P</span><span>pause</span>
+  </div>
+</div>
+
+<!-- ══ FAIL VIEW ══ -->
+<div class="view off" id="v-fail" onclick="event.stopPropagation()">
+  <div class="fail-eye">✗ Unit failed</div>
+  <div class="fail-q">What's the issue?</div>
+  <div class="fail-comp-label" id="fail-comp-label"></div>
+  <div class="fail-timing" id="fail-timing"></div>
+  <div class="fail-grid" id="fail-grid"></div>
+  <button class="fail-cancel-btn" onclick="cancelFail()">Cancel — mark as pass instead</button>
+</div>
+
+<!-- ══ DONE ══ -->
+<div class="view off" id="v-done">
+  <div class="done-head">
+    <h2>Session complete</h2>
+    <p id="done-sub"></p>
+    <p class="done-autosave" id="done-autosave"></p>
+  </div>
+  <div class="comp-cards" id="comp-cards"></div>
+  <div class="fail-breakdown" id="fail-breakdown" style="display:none;">
+    <div class="fb-title">Failure breakdown</div>
+    <div id="fb-rows"></div>
+  </div>
+  <div class="done-stats" id="done-stats"></div>
+  <div class="done-btns">
+    <button class="done-btn p" onclick="autoSaveCSV();toast(&#39;Saved again ✓&#39;);">⬇ Save again</button>
+    <button class="done-btn s" onclick="toggleLog()">View log</button>
+    <button class="done-btn s" onclick="newSession()">New session</button>
+  </div>
+  <div class="log-wrap" id="log-wrap">
+    <table id="log-table"></table>
+  </div>
+</div>
+
+
+<!-- ══ TEMPLATE BUTTON ══ -->
+<button id="tmpl-btn" onclick="openTmplModal()" title="Check templates" style="display:none;">📋</button>
+
+<!-- ══ TEMPLATE MODAL ══ -->
+<div id="tmpl-modal" class="off" onclick="closeTmplModal()">
+  <div id="tmpl-sheet" onclick="event.stopPropagation()">
+    <div class="tmpl-head">
+      <h3>Check templates</h3>
+      <button class="tmpl-close" onclick="closeTmplModal()">✕</button>
+    </div>
+
+    <!-- Saved templates list -->
+    <div id="tmpl-list" class="tmpl-list"></div>
+
+    <!-- New template form -->
+    <div class="tmpl-divider">Create new template</div>
+    <div class="tmpl-new">
+      <input class="tmpl-inp" id="tmpl-name-inp" placeholder="Template name (e.g. Lid visual checks)" autocomplete="off">
+      <div class="tmpl-checks-wrap" id="tmpl-checks-wrap"></div>
+      <button class="tmpl-add-check" onclick="tmplAddCheck()">+ Add check</button>
+      <button class="tmpl-save-btn" onclick="tmplSave()">Save template</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ HISTORY BUTTON ══ -->
+<button id="hist-btn" onclick="openHistModal()">📋 Sessions</button>
+
+<!-- ══ HISTORY MODAL ══ -->
+<div id="hist-modal" class="off" onclick="closeHistModal()">
+  <div id="hist-sheet" onclick="event.stopPropagation()">
+    <div class="hist-head">
+      <h3>Saved sessions</h3>
+      <button class="hist-close" onclick="closeHistModal()">✕</button>
+    </div>
+    <div id="hist-list"></div>
+    <button class="hist-clear" onclick="clearAllHistory()">Clear all history</button>
+  </div>
+</div>
+
+<div id="flash"></div>
+<div id="toast"></div>
+
+<script>
+// ══ STATE ════════════════════════════════════════════════════════════════════
+let _presets    = [];   // full preset objects from IQC Tester JSON
+let _activeComp = null; // { partNo, partName, supplier, visualChecks:[] }
+let _tester     = '';
+let _target     = null;
+let _poNumber   = '';
+let _noPO       = false;
+let _batchNumber = '';
+let _sessionStart = null;
+let _logs       = [];   // { ts, localTime, gap, rawGap, result, failReason, failDetectMs, comp, compName }
+let _paused     = false;
+let _pauseStart = null;
+let _totalPause = 0;
+let _failMode   = false;
+let _failTs     = null;
+const BREAK_MS  = 600000; // 10 min
+
+// ══ PRESET LOADING ═══════════════════════════════════════════════════════════
+const pdrop = document.getElementById('pdrop');
+pdrop.addEventListener('dragover',  e => { e.preventDefault(); pdrop.classList.add('over'); });
+pdrop.addEventListener('dragleave', () => pdrop.classList.remove('over'));
+pdrop.addEventListener('drop', e => {
+  e.preventDefault(); pdrop.classList.remove('over');
+  const f = [...e.dataTransfer.files].find(f => f.name.endsWith('.json'));
+  if (f) readPresetFile(f);
+});
+
+function loadPresetFile(e) {
+  if (e.target.files[0]) readPresetFile(e.target.files[0]);
+  e.target.value = '';
+}
+
+function readPresetFile(file) {
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const raw  = JSON.parse(e.target.result);
+      let list   = [];
+
+      if (raw.iqc_presets && raw.iqc_presets.length) {
+        // Standard IQC Tester / Template Builder format
+        list = raw.iqc_presets;
+      } else if (raw.iqc_line_templates && raw.iqc_line_templates.length) {
+        // Template Builder internal format — convert to preset format
+        list = raw.iqc_line_templates.map(t => ({
+          partNo:   t.code || t.name.toUpperCase().replace(/\s+/g,'-').slice(0,12),
+          partName: t.name || '',
+          supplier: t.supplier || '',
+          samplePct: null,
+          dims: (t.failures || []).map(f => ({
+            type: 'visual', name: f, instructions: '', photo: null
+          }))
+        }));
+      } else if (raw.partNo) {
+        // Single preset object
+        list = [raw];
+      }
+
+      if (!list.length) { toast('No presets found in this file.'); return; }
+      list.forEach(p => {
+        if (!_presets.some(x => x.partNo === p.partNo)) _presets.push(p);
+      });
+      renderPills();
+      pdrop.classList.add('loaded');
+      toast(list.length + ' preset' + (list.length !== 1 ? 's' : '') + ' loaded ✓');
+      document.getElementById('inp-name').focus();
+    } catch(err) { toast('Could not read file: ' + err.message); }
+  };
+  r.readAsText(file);
+}
+
+function getVisualChecks(preset) {
+  if (!preset || !preset.dims) return [];
+  return preset.dims.filter(d => d.type === 'visual' && d.name && d.name.trim());
+}
+
+function renderPills() {
+  const el = document.getElementById('pills');
+  el.innerHTML = _presets.map((p, i) => {
+    const vc = getVisualChecks(p);
+    return `<span class="pill${_activeComp && _activeComp.partNo === p.partNo ? ' active-pill' : ''}"
+              onclick="selectComp(${i})">
+      [${escH(p.partNo)}] ${escH(p.partName || '')}
+      <span style="font-size:9px;color:var(--dim);margin-left:2px;">${vc.length} check${vc.length !== 1 ? 's' : ''}</span>
+      <span class="pill-rm" onclick="event.stopPropagation();removePreset(${i})">✕</span>
+    </span>`;
+  }).join('');
+  document.getElementById('no-preset-note').style.display = _presets.length ? 'none' : 'block';
+  document.getElementById('manual-comp-wrap').style.display = _presets.length ? 'none' : 'block';
+  if (_presets.length && !_activeComp) selectComp(0);
+}
+
+function selectComp(i) {
+  const p = _presets[i];
+  if (!p) return;
+  _activeComp = {
+    partNo: p.partNo,
+    partName: p.partName || '',
+    supplier: p.supplier || '',
+    visualChecks: getVisualChecks(p)
+  };
+  renderPills();
+}
+
+function removePreset(i) {
+  _presets.splice(i, 1);
+  if (_activeComp && _presets.every(p => p.partNo !== _activeComp.partNo)) {
+    _activeComp = _presets.length ? { partNo:_presets[0].partNo, partName:_presets[0].partName||'', supplier:_presets[0].supplier||'', visualChecks:getVisualChecks(_presets[0]) } : null;
+  }
+  renderPills();
+}
+
+// ══ PO / BATCH ═══════════════════════════════════════════════════════════════
+function toggleNoPO() {
+  const noPO = document.getElementById('inp-no-po').checked;
+  const poInp = document.getElementById('inp-po');
+  poInp.disabled = noPO;
+  if (noPO) poInp.value = '';
+}
+
+// ISO-8601 week number, used only to build the batch-number placeholder suggestion
+function isoWeekInfo(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = (date.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+  date.setUTCDate(date.getUTCDate() - dayNum + 3); // nearest Thursday
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const firstDayNum = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDayNum + 3);
+  const week = 1 + Math.round((date - firstThursday) / (7 * 24 * 3600 * 1000));
+  return { year: date.getUTCFullYear(), week };
+}
+
+function setBatchPlaceholder() {
+  const { year, week } = isoWeekInfo(new Date());
+  const yy = String(year).slice(-2);
+  const ww = String(week).padStart(2, '0');
+  const el = document.getElementById('inp-batch');
+  if (el) el.placeholder = `e.g. WS${yy}${ww} or MCH`;
+}
+
+// ══ KEYBOARD ═════════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  document.getElementById('inp-name').focus();
+  document.getElementById('manual-comp-wrap').style.display = 'block';
+  updateHistBtn();
+  setBatchPlaceholder();
+  checkForCheckpoint(); // show resume banner if checkpoint exists
+  // wire drag/drop on resume drop zone
+  const rd = document.getElementById('resume-drop');
+  if (rd) {
+    rd.addEventListener('dragover',  e => { e.preventDefault(); rd.classList.add('over'); });
+    rd.addEventListener('dragleave', () => rd.classList.remove('over'));
+    rd.addEventListener('drop', e => {
+      e.preventDefault(); rd.classList.remove('over');
+      const f = [...e.dataTransfer.files].find(f => f.name.endsWith('.csv'));
+      if (f) parseResumeFile(f);
+    });
+  }
+});
+
+document.addEventListener('keydown', e => {
+  const onSetup  = !document.getElementById('v-setup').classList.contains('off');
+  const onActive = !document.getElementById('v-active').classList.contains('off');
+  const onFail   = !document.getElementById('v-fail').classList.contains('off');
+  const histOpen = !document.getElementById('hist-modal').classList.contains('off');
+
+  if (histOpen)  { if (e.key === 'Escape') { e.preventDefault(); closeHistModal(); } return; }
+  if (onSetup)   { if (e.key === 'Enter')  { e.preventDefault(); startSession();   } return; }
+
+  if (onFail) {
+    // Number keys 1-9 select fail options
+    const num = parseInt(e.key);
+    if (!isNaN(num) && num >= 1) {
+      e.preventDefault();
+      const opts = document.querySelectorAll('.fail-opt, .fail-other');
+      if (opts[num - 1]) opts[num - 1].click();
+      return;
+    }
+    if (e.key === 'Escape') { e.preventDefault(); cancelFail(); }
+    return;
+  }
+
+  if (onActive) {
+    const compPanelOpen = !document.getElementById('comp-panel').classList.contains('off');
+    const tmplOpen      = !document.getElementById('tmpl-modal').classList.contains('off');
+
+    if (tmplOpen)      { if (e.key === 'Escape') { e.preventDefault(); closeTmplModal(); } return; }
+    if (compPanelOpen) { if (e.key === 'Escape') { e.preventDefault(); closeCompPanel(); } return; }
+
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); logPass(); }
+    if (e.key === 'f' || e.key === 'F')     { e.preventDefault(); showFail(); }
+    if (e.key === 's' || e.key === 'S')     { e.preventDefault(); openCompPanel(); }
+    if (e.key === 'p' || e.key === 'P')     { e.preventDefault(); togglePause(); }
+    if (e.key === 't' || e.key === 'T')     { e.preventDefault(); openTmplModal(); }
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); undoLast(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z')   { e.preventDefault(); undoLast(); }
+  }
+});
+
+// ══ SESSION START ═════════════════════════════════════════════════════════════
+function startSession() {
+  const name = document.getElementById('inp-name').value.trim();
+  if (!name) {
+    const inp = document.getElementById('inp-name');
+    inp.style.borderColor = 'var(--fail)';
+    setTimeout(() => inp.style.borderColor = '', 1200);
+    inp.focus(); return;
+  }
+  _tester       = name;
+  _target       = parseInt(document.getElementById('inp-target').value) || null;
+  _noPO         = document.getElementById('inp-no-po').checked;
+  _poNumber     = _noPO ? '' : document.getElementById('inp-po').value.trim();
+  _batchNumber  = document.getElementById('inp-batch').value.trim();
+  _logs         = [];
+  _sessionStart = new Date();
+  _paused = false; _pauseStart = null; _totalPause = 0;
+  _failMode = false; _failTs = null;
+
+  // Fallback component if no presets loaded — use manual fields
+  if (!_activeComp) {
+    const manualNo   = document.getElementById('inp-comp-no').value.trim()   || 'GEN';
+    const manualName = document.getElementById('inp-comp-name').value.trim() || 'General';
+    _activeComp = { partNo: manualNo, partName: manualName, supplier: '', visualChecks: [] };
+  }
+
+  document.getElementById('disp-name').textContent = name;
+  document.getElementById('tmpl-btn').style.display = 'flex';
+  updateCompDisplay();
+  buildCompGrid();
+  updateCount();
+  if (_ckptTimer) clearInterval(_ckptTimer); _ckptTimer = null;
+  showView('v-active');
+}
+
+// ══ LOGGING ══════════════════════════════════════════════════════════════════
+function logPass() { if (_paused) return; pushLog('Pass', null, null); }
+
+function showFail() {
+  if (_paused) return;
+  _failMode = true;
+  _failTs   = new Date();
+  const prev  = _logs.length > 0 ? _logs[_logs.length - 1].ts : _sessionStart;
+  const secs  = prev ? Math.round((_failTs - prev) / 1000) : null;
+  document.getElementById('fail-timing').textContent  = secs !== null ? 'On this unit: ' + secs + 's' : '';
+  document.getElementById('fail-comp-label').textContent = _activeComp ? '[' + _activeComp.partNo + '] ' + _activeComp.partName : '';
+  buildFailGrid();
+  showView('v-fail');
+}
+
+function buildFailGrid() {
+  const checks = _activeComp ? _activeComp.visualChecks : [];
+  const grid   = document.getElementById('fail-grid');
+
+  if (!checks.length) {
+    grid.innerHTML = `
+      <button class="fail-opt" data-reason="Unspecified">
+        <span style="font-size:28px;">✗</span>
+        <span class="fail-opt-label">Unspecified</span>
+        <span class="fail-opt-key">1</span>
+      </button>`;
+  } else {
+    grid.innerHTML = checks.map((c, i) => `
+      <button class="fail-opt" data-reason="${escH(c.name)}">
+        ${c.photo ? `<img src="${c.photo.dataUrl}" style="width:100%;max-height:90px;object-fit:cover;border-radius:6px;margin-bottom:4px;" />` : ''}
+        <span class="fail-opt-label">${escH(c.name)}</span>
+        ${c.instructions ? `<span class="fail-opt-inst">${escH(c.instructions)}</span>` : ''}
+        <span class="fail-opt-key">${i + 1}</span>
+      </button>`).join('') +
+      `<button class="fail-other" data-reason="Other">
+        <span style="font-size:18px;color:var(--mid);">+ Other</span>
+        <span class="fail-opt-key">${checks.length + 1}</span>
+      </button>`;
+  }
+
+  // Single delegated click — reads reason from data attribute, safe for any characters
+  grid.onclick = e => {
+    const btn = e.target.closest('[data-reason]');
+    if (btn) logFail(btn.dataset.reason);
+  };
+}
+
+function logFail(reason) {
+  const now = new Date();
+  const fd  = _failTs ? now - _failTs : null;
+  _failMode = false; _failTs = null;
+  pushLog('Fail', reason, fd);
+  // Small delay before showing active view so the click doesn't bubble through
+  setTimeout(() => showView('v-active'), 80);
+}
+
+function cancelFail() {
+  _failMode = false; _failTs = null;
+  setTimeout(() => showView('v-active'), 80);
+}
+
+function pushLog(result, failReason, failDetectMs) {
+  const now      = new Date();
+  const prev     = _logs.length > 0 ? _logs[_logs.length - 1].ts : null;
+  const gap      = prev ? now - prev : null;
+  const validGap = (gap !== null && gap < BREAK_MS) ? gap : null;
+
+  _logs.push({
+    ts: now,
+    localTime: now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    gap: validGap, rawGap: gap,
+    result, failReason: failReason || '',
+    failDetectMs,
+    comp:     _activeComp ? _activeComp.partNo   : 'GEN',
+    compName: _activeComp ? _activeComp.partName : 'General'
+  });
+
+  // Flash
+  document.getElementById('flash').classList.add('show');
+  setTimeout(() => document.getElementById('flash').classList.remove('show'), 80);
+  const bn = document.getElementById('big-num');
+  bn.classList.add('flash');
+  setTimeout(() => bn.classList.remove('flash'), 120);
+
+  if (validGap !== null) {
+    const el = document.getElementById('last-gap');
+    el.textContent = '← ' + fmtMs(validGap) + ' since last';
+    el.classList.add('vis');
+  }
+
+  updateCount();
+  checkpointSave(); // save on every unit — fast enough to not matter, safest approach
+  if (_target && _logs.length >= _target) setTimeout(() => endSession(), 400);
+}
+
+function undoLast() {
+  if (!_logs.length) return;
+  _logs.pop();
+  updateCount();
+  // Restore previous gap display or hide if no logs left
+  const el = document.getElementById('last-gap');
+  if (_logs.length > 0) {
+    const prev = _logs[_logs.length - 1];
+    if (prev.gap !== null) {
+      el.textContent = '← ' + fmtMs(prev.gap) + ' since last';
+      el.classList.add('vis');
+    } else {
+      el.classList.remove('vis');
+    }
+  } else {
+    el.classList.remove('vis');
+  }
+  toast('Last entry removed ↩');
+}
+
+function updateCount() {
+  const n      = _logs.length;
+  const passes = _logs.filter(l => l.result === 'Pass').length;
+  const fails  = _logs.filter(l => l.result === 'Fail').length;
+  document.getElementById('big-num').textContent = n;
+  document.getElementById('undo-btn').style.display = n > 0 ? 'inline-block' : 'none';
+
+  // Dynamic label based on active component
+  const label = _activeComp && _activeComp.partName ? _activeComp.partName.toLowerCase() + 's inspected' : 'units inspected';
+  document.getElementById('unit-label').textContent = label;
+
+  const sub = document.getElementById('count-sub');
+  if (n > 0) {
+    // Show fail reason counts
+    const failCounts = {};
+    _logs.filter(l => l.result === 'Fail').forEach(l => {
+      failCounts[l.failReason] = (failCounts[l.failReason] || 0) + 1;
+    });
+    const failDetail = Object.entries(failCounts).map(([r, c]) => `<span class="c-fail">${escH(r)}: ${c}</span>`).join('');
+    sub.innerHTML = `<span class="c-pass">✓ ${passes}</span>` + (fails > 0 ? `<span class="c-fail">✗ ${fails} fail</span>${failDetail ? ' ' + failDetail : ''}` : '');
+  } else { sub.innerHTML = ''; }
+
+  const tEl = document.getElementById('target-disp');
+  if (_target) {
+    const rem = Math.max(0, _target - n);
+    tEl.textContent = rem > 0 ? rem + ' remaining' : '✓ target reached';
+    tEl.style.color = rem === 0 ? 'var(--pass)' : 'var(--dim)';
+  } else tEl.textContent = '';
+}
+
+// ══ COMPONENT SWITCHER ═══════════════════════════════════════════════════════
+function buildCompGrid() {
+  const grid = document.getElementById('cp-grid');
+  if (!_presets.length) { grid.innerHTML = '<div style="color:var(--mid);font-size:13px;text-align:center;">No presets loaded.</div>'; return; }
+  grid.innerHTML = _presets.map((p, i) => {
+    const vc = getVisualChecks(p);
+    return `<button class="cp-btn${_activeComp && _activeComp.partNo === p.partNo ? ' cp-active' : ''}"
+              onclick="switchComp(${i})">
+      <div class="cp-code">${escH(p.partNo)}</div>
+      <div class="cp-name">${escH(p.partName || '—')}</div>
+      <div class="cp-checks">${vc.length} visual check${vc.length !== 1 ? 's' : ''}</div>
+    </button>`;
+  }).join('');
+}
+
+function openCompPanel()  { buildCompGrid(); document.getElementById('comp-panel').classList.remove('off'); }
+function closeCompPanel() { document.getElementById('comp-panel').classList.add('off'); }
+
+function switchComp(i) {
+  const p = _presets[i];
+  _activeComp = { partNo: p.partNo, partName: p.partName || '', supplier: p.supplier || '', visualChecks: getVisualChecks(p) };
+  updateCompDisplay();
+  closeCompPanel();
+  toast('Switched to [' + p.partNo + '] ' + (p.partName || ''));
+}
+
+function updateCompDisplay() {
+  const text = _activeComp ? '[' + _activeComp.partNo + '] ' + (_activeComp.partName || '') : 'General';
+  document.getElementById('disp-comp-text').textContent = text;
+  // Update the dynamic label
+  const label = _activeComp && _activeComp.partName ? _activeComp.partName.toLowerCase() + 's inspected' : 'units inspected';
+  document.getElementById('unit-label').textContent = label;
+}
+
+// ══ PAUSE ════════════════════════════════════════════════════════════════════
+function togglePause() {
+  _paused = !_paused;
+  const bar = document.getElementById('pause-bar');
+  if (_paused) { _pauseStart = Date.now(); bar.style.display = 'block'; }
+  else { if (_pauseStart) _totalPause += Date.now() - _pauseStart; _pauseStart = null; bar.style.display = 'none'; }
+}
+
+// ══ END SESSION ══════════════════════════════════════════════════════════════
+function endSession() {
+  if (!_logs.length) { toast('No units logged yet.'); return; }
+  if (_paused) togglePause();
+  checkpointClear(); // session complete — wipe checkpoint
+  document.getElementById('tmpl-btn').style.display = 'none';
+  document.getElementById('hist-btn').style.display = 'none';
+  renderDone();
+  autoSaveCSV();
+  histSaveSession();
+  showView('v-done');
+}
+
+function renderDone() {
+  const elapsed   = _sessionStart ? Math.round((new Date() - _sessionStart - _totalPause) / 1000) : null;
+  const validGaps = _logs.map(l => l.gap).filter(g => g !== null);
+  const avgMs     = validGaps.length ? Math.round(validGaps.reduce((a, b) => a + b, 0) / validGaps.length) : null;
+  const uph       = avgMs ? Math.round(3600000 / avgMs) : null;
+  const total     = _logs.length;
+  const fails     = _logs.filter(l => l.result === 'Fail').length;
+
+  document.getElementById('done-sub').textContent =
+    _tester + ' · ' + new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  document.getElementById('done-autosave').textContent = '✓ Auto-saved as ' + buildFilename() + '.csv';
+
+  // Per-component cards
+  const byComp = {};
+  _logs.forEach(l => {
+    if (!byComp[l.comp]) byComp[l.comp] = { name: l.compName, logs: [] };
+    byComp[l.comp].logs.push(l);
+  });
+
+  document.getElementById('comp-cards').innerHTML = Object.entries(byComp).map(([code, d]) => {
+    const ct    = d.logs.length;
+    const cp    = d.logs.filter(l => l.result === 'Pass').length;
+    const cf    = ct - cp;
+    const cGaps = d.logs.map(l => l.gap).filter(g => g !== null);
+    const cAvg  = cGaps.length ? Math.round(cGaps.reduce((a, b) => a + b, 0) / cGaps.length) : null;
+    const cUph  = cAvg ? Math.round(3600000 / cAvg) : null;
+    // Failure reason breakdown for this comp
+    const cFails = {};
+    d.logs.filter(l => l.result === 'Fail').forEach(l => { cFails[l.failReason] = (cFails[l.failReason] || 0) + 1; });
+    const failRows = Object.entries(cFails).map(([r, n]) =>
+      `<div class="cc-row"><span>${escH(r)}</span><span class="cc-val" style="color:var(--fail);">${n}</span></div>`
+    ).join('');
+    return `<div class="comp-card">
+      <div class="cc-header"><div class="cc-code">${escH(code)}</div><div class="cc-name">${escH(d.name)}</div></div>
+      <div class="cc-row"><span>Total</span><span class="cc-val">${ct}</span></div>
+      <div class="cc-row"><span>Passed</span><span class="cc-val" style="color:var(--pass);">${cp}</span></div>
+      <div class="cc-row"><span>Failed</span><span class="cc-val" style="color:${cf > 0 ? 'var(--fail)' : 'var(--mid)'};">${cf}</span></div>
+      ${failRows}
+      <div class="cc-row"><span>Avg time</span><span class="cc-val">${fmtMs(cAvg)}</span></div>
+      <div class="cc-row"><span>Units/hr</span><span class="cc-val">${cUph || '—'}</span></div>
+    </div>`;
+  }).join('');
+
+  // Overall fail breakdown
+  const allFails = {};
+  _logs.filter(l => l.result === 'Fail').forEach(l => { allFails[l.failReason] = (allFails[l.failReason] || 0) + 1; });
+  const failEntries = Object.entries(allFails).sort((a, b) => b[1] - a[1]);
+  const maxFail     = failEntries[0]?.[1] || 1;
+  const fbEl        = document.getElementById('fail-breakdown');
+  if (failEntries.length) {
+    document.getElementById('fb-rows').innerHTML = failEntries.map(([r, n]) => `
+      <div class="fb-row">
+        <span class="fb-label">${escH(r)}</span>
+        <div class="fb-bar-track"><div class="fb-bar-fill" style="width:${Math.round(n/maxFail*100)}%;"></div></div>
+        <span class="fb-count">${n}</span>
+      </div>`).join('');
+    fbEl.style.display = 'block';
+  } else fbEl.style.display = 'none';
+
+  document.getElementById('done-stats').innerHTML = [
+    ['Total',     total,                  ''],
+    ['Failed',    fails,                  fails > 0 ? 'var(--fail)' : ''],
+    ['Avg time',  fmtMs(avgMs),           ''],
+    ['Units/hr',  uph || '—',             'var(--accent)'],
+    ['Session',   elapsed ? fmtMs(elapsed * 1000) : '—', ''],
+  ].map(([l, v, c]) => `<div class="ds">
+    <div class="ds-val" style="color:${c || 'var(--off-w)'};">${v}</div>
+    <div class="ds-label">${l}</div>
+  </div>`).join('');
+}
+
+// ══ FILENAME & CSV ═══════════════════════════════════════════════════════════
+function buildFilename() {
+  const d  = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  const comps = [...new Set(_logs.map(l => l.comp))].join('-') || 'General';
+  const clean = s => String(s || '').replace(/[/\\?%*:|"<>]/g, '-').trim();
+  const ref = _noPO ? 'NoPO' : (_batchNumber || _poNumber || '');
+  return `${clean(comps)} ${clean(_tester)}${ref ? ' ' + clean(ref) : ''} ${dd}${mm}${yy}`;
+}
+
+function buildCSV() {
+  const date = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-');
+  const hdrs = ['Unit #', 'Local Time', 'Component', 'Result', 'Fail Reason', 'Gap (s)', 'Gap (ms)', 'Fail Detect (s)', 'Notes'];
+  const rows = _logs.map((l, i) => [
+    i + 1, l.localTime, l.comp + ' ' + l.compName, l.result, l.failReason || '',
+    l.gap !== null ? (l.gap / 1000).toFixed(1) : '',
+    l.gap !== null ? l.gap : '',
+    l.failDetectMs != null ? (l.failDetectMs / 1000).toFixed(1) : '',
+    l.rawGap !== null && l.rawGap >= BREAK_MS ? 'Break excluded' : ''
+  ].join(','));
+
+  const vg    = _logs.map(l => l.gap).filter(g => g !== null);
+  const avgMs = vg.length ? Math.round(vg.reduce((a, b) => a + b, 0) / vg.length) : null;
+  const uph   = avgMs ? Math.round(3600000 / avgMs) : null;
+  const fdt   = _logs.map(l => l.failDetectMs).filter(x => x != null);
+  const avgFd = fdt.length ? Math.round(fdt.reduce((a, b) => a + b, 0) / fdt.length) : null;
+
+  // Fail reason breakdown
+  const fCounts = {};
+  _logs.filter(l => l.result === 'Fail').forEach(l => { fCounts[l.failReason] = (fCounts[l.failReason] || 0) + 1; });
+  const failSummary = Object.entries(fCounts).map(([r, n]) => `${r},${n}`);
+
+  const summary = [
+    '', `Tester,${_tester}`,
+    `Components,${[...new Set(_logs.map(l => l.comp))].join(' / ') || 'General'}`,
+    `Date,${date}`,
+    `PO,${_noPO ? 'No PO' : (_poNumber || '')}`,
+    `Batch,${_batchNumber || ''}`,
+    `Total,${_logs.length}`,
+    `Passed,${_logs.filter(l => l.result === 'Pass').length}`,
+    `Failed,${_logs.filter(l => l.result === 'Fail').length}`,
+    ...failSummary,
+    `Avg gap (ms),${avgMs || ''}`,
+    `Units per hour,${uph || ''}`,
+    `Fastest (ms),${vg.length ? Math.min(...vg) : ''}`,
+    `Slowest (ms),${vg.length ? Math.max(...vg) : ''}`,
+    `Avg fail detect (ms),${avgFd || ''}`,
+    `Gaps over 10 min (excluded),${_logs.filter(l => l.rawGap !== null && l.rawGap >= BREAK_MS).length}`,
+  ];
+
+  return [`# IQC Station Line Tracker · ${_tester} · ${date}`, hdrs.join(','), ...rows, ...summary].join('\n');
+}
+
+function autoSaveCSV() {
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(new Blob([buildCSV()], { type: 'text/csv' }));
+  a.download = buildFilename() + '.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ══ LOG VIEW ═════════════════════════════════════════════════════════════════
+function toggleLog() {
+  const wrap = document.getElementById('log-wrap');
+  if (wrap.style.display === 'block') { wrap.style.display = 'none'; return; }
+  document.getElementById('log-table').innerHTML = `
+    <thead><tr>
+      <th>#</th><th>Time</th><th>Component</th><th>Result</th><th>Reason</th><th>Gap</th>
+    </tr></thead>
+    <tbody>${_logs.map((l, i) => `<tr>
+      <td style="color:var(--mid);">${i + 1}</td>
+      <td>${l.localTime}</td>
+      <td style="color:var(--mid);">${escH(l.comp)}</td>
+      <td style="font-weight:600;color:${l.result === 'Fail' ? 'var(--fail)' : 'var(--pass)'};">${l.result}</td>
+      <td style="color:var(--mid);">${l.failReason ? escH(l.failReason) : '—'}</td>
+      <td>${l.gap ? fmtMs(l.gap) : '—'}</td>
+    </tr>`).join('')}</tbody>`;
+  wrap.style.display = 'block';
+}
+
+function newSession() {
+  _logs = []; _tester = ''; _target = null; _sessionStart = null;
+  _poNumber = ''; _noPO = false; _batchNumber = '';
+  _paused = false; _pauseStart = null; _totalPause = 0;
+  _failMode = false; _failTs = null;
+  _activeComp = null;
+  checkpointClear(); // wipe checkpoint — user is starting fresh
+
+  document.getElementById('inp-name').value    = '';
+  document.getElementById('inp-target').value  = '';
+  document.getElementById('inp-po').value      = '';
+  document.getElementById('inp-no-po').checked = false;
+  document.getElementById('inp-po').disabled   = false;
+  document.getElementById('inp-batch').value   = '';
+  document.getElementById('inp-comp-no').value  = '';
+  document.getElementById('inp-comp-name').value = '';
+  document.getElementById('log-wrap').style.display  = 'none';
+  document.getElementById('tmpl-btn').style.display  = 'none';
+  document.getElementById('last-gap').classList.remove('vis');
+
+  // Reset preset pills display
+  renderPills();
+  showView('v-setup');
+  setTimeout(() => document.getElementById('inp-name').focus(), 100);
+}
+
+
+// ══ CHECKPOINT (auto-save every 5 min to localStorage) ═══════════════════════
+const CKPT_KEY = 'iqc_checkpoint';
+let _ckptTimer = null;
+
+function checkpointSave() {
+  if (!_logs.length || !_tester) return; // nothing worth saving
+  try {
+    localStorage.setItem(CKPT_KEY, JSON.stringify({
+      tester:       _tester,
+      target:       _target,
+      poNumber:     _poNumber,
+      noPO:         _noPO,
+      batchNumber:  _batchNumber,
+      sessionStart: _sessionStart ? _sessionStart.toISOString() : null,
+      totalPause:   _totalPause,
+      activeComp:   _activeComp,
+      presets:      _presets,
+      logs:         _logs,
+      savedAt:      new Date().toISOString()
+    }));
+  } catch(e) { /* storage full — skip silently */ }
+}
+
+function checkpointClear() {
+  localStorage.removeItem(CKPT_KEY);
+  if (_ckptTimer) { clearInterval(_ckptTimer); _ckptTimer = null; }
+}
+
+function checkpointLoad() {
+  try { return JSON.parse(localStorage.getItem(CKPT_KEY) || 'null'); }
+  catch(e) { return null; }
+}
+
+function checkForCheckpoint() {
+  const saved = checkpointLoad();
+  if (!saved || !saved.logs || !saved.logs.length) return;
+  const banner  = document.getElementById('resume-banner');
+  const metaEl  = document.getElementById('resume-meta');
+  const dropEl  = document.getElementById('resume-drop');
+  const btnsEl  = document.getElementById('resume-btns');
+  const savedAt = saved.savedAt ? new Date(saved.savedAt) : null;
+  const minsAgo = savedAt ? Math.round((Date.now() - savedAt.getTime()) / 60000) : null;
+  const comps   = [...new Set(saved.logs.map(l => l.comp))].join(', ');
+  dropEl.style.display  = 'none';
+  metaEl.style.display  = 'block';
+  metaEl.innerHTML =
+    `<strong style="color:var(--accent);">⚡ Checkpoint found</strong><br>` +
+    `<strong style="color:var(--off-w);">${escH(saved.tester)}</strong> · ` +
+    `${saved.logs.length} unit${saved.logs.length !== 1 ? 's' : ''} · ${escH(comps)}` +
+    (minsAgo !== null ? `<br>Saved ${minsAgo < 1 ? 'just now' : minsAgo + ' min ago'}` : '');
+  btnsEl.style.display  = 'flex';
+  // Wire buttons to checkpoint resume
+  btnsEl.innerHTML =
+    `<button class="resume-btn p" onclick="resumeCheckpoint()">Resume →</button>` +
+    `<button class="resume-btn s" onclick="dismissCheckpoint()">Discard</button>`;
+}
+
+function resumeCheckpoint() {
+  const saved = checkpointLoad();
+  if (!saved) return;
+  _tester       = saved.tester       || '';
+  _target       = saved.target       || null;
+  _poNumber     = saved.poNumber     || '';
+  _noPO         = saved.noPO         || false;
+  _batchNumber  = saved.batchNumber  || '';
+  _sessionStart = saved.sessionStart ? new Date(saved.sessionStart) : new Date();
+  _totalPause   = saved.totalPause   || 0;
+  _activeComp   = saved.activeComp   || null;
+  _presets      = saved.presets      || [];
+  _paused       = false; _pauseStart = null;
+  _failMode     = false; _failTs     = null;
+  _logs         = (saved.logs || []).map(l => ({ ...l, ts: l.ts ? new Date(l.ts) : new Date() }));
+  if (!_activeComp) _activeComp = { partNo: 'GEN', partName: 'General', supplier: '', visualChecks: [] };
+  if (_presets.length) { renderPills(); document.getElementById('pdrop').classList.add('loaded'); }
+  document.getElementById('inp-name').value = _tester;
+  document.getElementById('inp-po').value = _poNumber;
+  document.getElementById('inp-no-po').checked = _noPO;
+  document.getElementById('inp-po').disabled = _noPO;
+  document.getElementById('inp-batch').value = _batchNumber;
+  // Reset resume UI
+  document.getElementById('resume-drop').style.display  = 'block';
+  document.getElementById('resume-meta').style.display  = 'none';
+  document.getElementById('resume-btns').style.display  = 'none';
+  document.getElementById('resume-btns').innerHTML =
+    `<button class="resume-btn p" onclick="confirmResume()">Resume →</button>` +
+    `<button class="resume-btn s" onclick="cancelResume()">Cancel</button>`;
+  checkpointClear();
+  document.getElementById('disp-name').textContent  = _tester;
+  document.getElementById('tmpl-btn').style.display = 'flex';
+  updateHistBtn(); updateCompDisplay(); buildCompGrid(); updateCount();
+  showView('v-active');
+  checkpointSave(); // save immediately so closing right after resume doesn't lose data
+  toast('Checkpoint restored — ' + _logs.length + ' units back ✓');
+}
+
+function dismissCheckpoint() {
+  checkpointClear();
+  document.getElementById('resume-drop').style.display  = 'block';
+  document.getElementById('resume-meta').style.display  = 'none';
+  document.getElementById('resume-btns').style.display  = 'none';
+  document.getElementById('resume-btns').innerHTML =
+    `<button class="resume-btn p" onclick="confirmResume()">Resume →</button>` +
+    `<button class="resume-btn s" onclick="cancelResume()">Cancel</button>`;
+  toast('Checkpoint discarded');
+}
+
+// ══ TEMPLATES ════════════════════════════════════════════════════════════════
+// Stored in localStorage — persist across sessions, no server needed
+const TMPL_KEY = 'iqc_line_templates';
+
+function tmplLoad()   { try { return JSON.parse(localStorage.getItem(TMPL_KEY) || '[]'); } catch(e) { return []; } }
+function tmplSaveAll(list) { localStorage.setItem(TMPL_KEY, JSON.stringify(list)); }
+
+function openTmplModal() {
+  renderTmplList();
+  renderTmplCheckRows();
+  document.getElementById('tmpl-modal').classList.remove('off');
+}
+function closeTmplModal() { document.getElementById('tmpl-modal').classList.add('off'); }
+
+function renderTmplList() {
+  const templates = tmplLoad();
+  const el = document.getElementById('tmpl-list');
+  if (!templates.length) { el.innerHTML = '<div class="tmpl-empty">No templates saved yet.</div>'; return; }
+  el.innerHTML = templates.map((t, i) => `
+    <div class="tmpl-item">
+      <div class="tmpl-item-left" onclick="tmplApply(${i})">
+        <div class="tmpl-item-name">${escH(t.name)}</div>
+        <div class="tmpl-item-checks">${t.checks.map(c=>escH(c)).join(' · ') || 'No checks'}</div>
+      </div>
+      <div class="tmpl-item-btns">
+        <button class="tmpl-ibtn" onclick="tmplApply(${i})">Apply</button>
+        <button class="tmpl-ibtn del" onclick="tmplDelete(${i})">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// Apply a template — converts checks into a synthetic activeComp with visualChecks
+function tmplApply(i) {
+  const templates = tmplLoad();
+  const t = templates[i]; if (!t) return;
+  _activeComp = {
+    partNo:       'TMPL',
+    partName:     t.name,
+    supplier:     '',
+    visualChecks: t.checks.map(c => ({ name: c, type: 'visual', instructions: '', photo: null }))
+  };
+  updateCompDisplay();
+  closeTmplModal();
+  toast('Template applied: ' + t.name);
+}
+
+function tmplDelete(i) {
+  if (!confirm('Delete this template?')) return;
+  const list = tmplLoad();
+  list.splice(i, 1);
+  tmplSaveAll(list);
+  renderTmplList();
+}
+
+// ── New template form ──
+let _tmplCheckCount = 0;
+
+function renderTmplCheckRows() {
+  _tmplCheckCount = 1;
+  document.getElementById('tmpl-name-inp').value = '';
+  document.getElementById('tmpl-checks-wrap').innerHTML = tmplCheckRowHtml(0);
+}
+
+function tmplCheckRowHtml(idx) {
+  return `<div class="tmpl-check-row" id="tmpl-cr-${idx}">
+    <input class="tmpl-inp" id="tmpl-c-${idx}" placeholder="e.g. Scratch on surface" autocomplete="off"/>
+    ${idx > 0 ? `<button class="tmpl-ibtn del" onclick="tmplRemoveCheck(${idx})" style="flex-shrink:0;">✕</button>` : ''}
+  </div>`;
+}
+
+function tmplAddCheck() {
+  const wrap = document.getElementById('tmpl-checks-wrap');
+  wrap.insertAdjacentHTML('beforeend', tmplCheckRowHtml(_tmplCheckCount));
+  _tmplCheckCount++;
+  document.getElementById('tmpl-c-' + (_tmplCheckCount - 1)).focus();
+}
+
+function tmplRemoveCheck(idx) {
+  const row = document.getElementById('tmpl-cr-' + idx);
+  if (row) row.remove();
+}
+
+function tmplSave() {
+  const name = document.getElementById('tmpl-name-inp').value.trim();
+  if (!name) { document.getElementById('tmpl-name-inp').focus(); return; }
+  const checks = [];
+  document.querySelectorAll('[id^="tmpl-c-"]').forEach(inp => {
+    const v = inp.value.trim();
+    if (v) checks.push(v);
+  });
+  if (!checks.length) { toast('Add at least one check.'); return; }
+  const list = tmplLoad();
+  // Avoid exact duplicates
+  if (list.some(t => t.name === name)) { toast('Template name already exists.'); return; }
+  list.push({ name, checks });
+  tmplSaveAll(list);
+  renderTmplList();
+  renderTmplCheckRows();
+  toast('Template saved: ' + name + ' ✓');
+}
+
+// ══ SESSION HISTORY ══════════════════════════════════════════════════════════
+const HIST_KEY = 'iqc_line_history';
+
+function histLoad()        { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch(e){ return []; } }
+function histSaveAll(list) { localStorage.setItem(HIST_KEY, JSON.stringify(list)); }
+
+function histSaveSession() {
+  if (!_logs.length) return;
+  const h    = histLoad();
+  const date = new Date().toLocaleDateString('en-GB', {day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\//g,'.');
+  const comps = [...new Set(_logs.map(l => l.comp))];
+  const entry = {
+    id:        Date.now(),
+    date,
+    tester:    _tester,
+    comps,
+    compNames: [...new Set(_logs.map(l => l.compName))],
+    total:     _logs.length,
+    passed:    _logs.filter(l => l.result === 'Pass').length,
+    failed:    _logs.filter(l => l.result === 'Fail').length,
+    filename:  buildFilename() + '.csv'
+  };
+  h.unshift(entry); // newest first
+  if (h.length > 100) h.splice(100); // cap at 100 sessions
+  histSaveAll(h);
+  updateHistBtn();
+}
+
+function updateHistBtn() {
+  const h   = histLoad();
+  const btn = document.getElementById('hist-btn');
+  if (!btn) return;
+  btn.style.display = 'inline-flex';
+  btn.textContent   = '📋 ' + h.length + ' session' + (h.length !== 1 ? 's' : '');
+}
+
+function openHistModal() {
+  renderHistList();
+  document.getElementById('hist-modal').classList.remove('off');
+}
+function closeHistModal() { document.getElementById('hist-modal').classList.add('off'); }
+
+function renderHistList() {
+  const h  = histLoad();
+  const el = document.getElementById('hist-list');
+  if (!h.length) { el.innerHTML = '<div class="hist-empty">No sessions saved yet.</div>'; return; }
+  el.innerHTML = h.map((s, i) => `
+    <div class="hist-item" id="hist-item-${s.id}">
+      <div class="hist-item-left">
+        <div class="hist-item-title">${escH(s.tester)} · ${escH(s.compNames ? s.compNames.join(', ') : s.comps.join(', '))}</div>
+        <div class="hist-item-sub">${escH(s.date)} · ${escH(s.filename)}</div>
+      </div>
+      <div class="hist-item-stats">
+        <span>${s.total} units</span>
+        <span class="hist-pass">✓ ${s.passed}</span>
+        ${s.failed > 0 ? `<span class="hist-fail">✗ ${s.failed}</span>` : ''}
+      </div>
+      <button class="hist-del" onclick="deleteHistEntry(${s.id})">✕ Remove</button>
+    </div>`).join('');
+}
+
+function deleteHistEntry(id) {
+  if (!confirm('Remove this session from history?')) return;
+  const h = histLoad().filter(s => s.id !== id);
+  histSaveAll(h);
+  renderHistList();
+  updateHistBtn();
+  toast('Session removed');
+}
+
+function clearAllHistory() {
+  if (!confirm('Clear all session history?')) return;
+  localStorage.removeItem(HIST_KEY);
+  renderHistList();
+  updateHistBtn();
+  toast('History cleared');
+}
+
+// ══ SESSION PERSISTENCE ══════════════════════════════════════════════════════
+// ══ SESSION RESUME FROM CSV ═══════════════════════════════════════════════════
+let _resumeData = null;
+
+function loadResumeCSV(e) {
+  if (e.target.files[0]) parseResumeFile(e.target.files[0]);
+  e.target.value = '';
+}
+
+function parseResumeFile(file) {
+  const r = new FileReader();
+  r.onload = e => {
+    const text  = e.target.result;
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+    const headerIdx = lines.findIndex(l => /^(unit|screen)\s*#/i.test(l));
+    if (headerIdx < 0) { toast('Could not read this CSV.'); return; }
+
+    // Parse summary meta
+    const meta = {};
+    lines.forEach(l => {
+      const [k, ...vs] = l.split(','); const v = vs.join(',').trim();
+      const kl = k.toLowerCase().trim();
+      if (kl === 'tester')    meta.tester = v;
+      if (kl === 'date')      meta.date   = v;
+      if (kl === 'components' || kl === 'product') meta.comps = v;
+      if (kl === 'po')        meta.po     = v;
+      if (kl === 'batch')     meta.batch  = v;
+    });
+
+    // Parse log rows → restore into _logs format
+    const logs = [];
+    for (let i = headerIdx + 1; i < lines.length; i++) {
+      const l = lines[i];
+      if (/^(Tester|Date|Total|Passed|Failed|Avg|Units|Fastest|Slowest|Gaps|Components|Product|PO|Batch)/i.test(l)) continue;
+      const cols     = splitCSVRow(l);
+      const num      = parseInt(cols[0]);
+      if (isNaN(num) || num < 1) continue;
+      const compRaw  = (cols[2] || '').trim();
+      const spaceIdx = compRaw.indexOf(' ');
+      const compCode = spaceIdx > -1 ? compRaw.slice(0, spaceIdx) : compRaw || 'GEN';
+      const compName = spaceIdx > -1 ? compRaw.slice(spaceIdx + 1) : compCode;
+      const gapMs    = parseFloat(cols[6]) || null;
+      logs.push({
+        ts:           new Date(),
+        localTime:    cols[1] || '',
+        gap:          gapMs,
+        rawGap:       gapMs,
+        result:       cols[3] || 'Pass',
+        failReason:   cols[4] || '',
+        failDetectMs: parseFloat(cols[7]) ? parseFloat(cols[7]) * 1000 : null,
+        comp:         compCode,
+        compName:     compName
+      });
+    }
+
+    if (!logs.length) { toast('No log entries found in this file.'); return; }
+
+    const compCodes   = [...new Set(logs.map(l => l.comp))];
+    const primaryCode = compCodes[0] || 'GEN';
+    const primaryName = logs.find(l => l.comp === primaryCode)?.compName || primaryCode;
+    _resumeData = { meta, logs, compCode: primaryCode, compName: primaryName };
+
+    // Show confirm UI
+    document.getElementById('resume-drop').style.display = 'none';
+    const metaEl = document.getElementById('resume-meta');
+    metaEl.style.display = 'block';
+    metaEl.innerHTML =
+      `<strong style="color:var(--off-w);">${escH(meta.tester || 'Unknown')}</strong> · ` +
+      `${logs.length} unit${logs.length !== 1 ? 's' : ''} already logged · ` +
+      `${escH(compCodes.join(', '))}` +
+      (meta.date ? `<br>Session date: ${escH(meta.date)}` : '') +
+      `<br><span style="color:var(--accent);">New units will be appended. Export produces one combined file.</span>`;
+    document.getElementById('resume-btns').style.display = 'flex';
+  };
+  r.readAsText(file);
+}
+
+function splitCSVRow(row) {
+  const result = []; let cur = ''; let inQ = false;
+  for (const ch of row) {
+    if (ch === '"') inQ = !inQ;
+    else if (ch === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  result.push(cur.trim()); return result;
+}
+
+function confirmResume() {
+  if (!_resumeData) return;
+  const { meta, logs, compCode, compName } = _resumeData;
+  _tester       = meta.tester || document.getElementById('inp-name').value.trim() || 'Unknown';
+  _target       = null;
+  _noPO         = meta.po === 'No PO';
+  _poNumber     = _noPO ? '' : (meta.po || document.getElementById('inp-po').value.trim());
+  _batchNumber  = meta.batch || document.getElementById('inp-batch').value.trim();
+  _logs         = logs;
+  _sessionStart = new Date();
+  _paused       = false; _pauseStart = null; _totalPause = 0;
+  _failMode     = false; _failTs     = null;
+  if (!_activeComp) {
+    _activeComp = { partNo: compCode, partName: compName, supplier: '', visualChecks: [] };
+  }
+  _resumeData = null;
+  document.getElementById('inp-name').value         = _tester;
+  document.getElementById('inp-po').value            = _poNumber;
+  document.getElementById('inp-no-po').checked       = _noPO;
+  document.getElementById('inp-po').disabled         = _noPO;
+  document.getElementById('inp-batch').value         = _batchNumber;
+  document.getElementById('disp-name').textContent  = _tester;
+  document.getElementById('tmpl-btn').style.display = 'flex';
+  updateHistBtn();
+  updateCompDisplay();
+  buildCompGrid();
+  updateCount();
+  showView('v-active');
+  toast('Resumed — ' + _logs.length + ' units restored, continue from here ✓');
+}
+
+function cancelResume() {
+  _resumeData = null;
+  document.getElementById('resume-drop').style.display  = 'block';
+  document.getElementById('resume-meta').style.display  = 'none';
+  document.getElementById('resume-btns').style.display  = 'none';
+}
+
+// ══ HELPERS ══════════════════════════════════════════════════════════════════
+function showView(id) {
+  ['v-setup', 'v-active', 'v-fail', 'v-done'].forEach(v => {
+    document.getElementById(v).classList.toggle('off', v !== id);
+  });
+}
+function escH(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function fmtMs(ms) {
+  if (!ms || ms <= 0) return '—';
+  if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+  return Math.floor(ms / 60000) + 'm ' + Math.round((ms % 60000) / 1000) + 's';
+}
+let _toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+</script>
+
+
+</body></html>

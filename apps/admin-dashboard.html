@@ -1,0 +1,2486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IQC Station — Line Tracker Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --dark:#111110; --dark2:#1C1C1A; --dark3:#272725; --dark4:#323230;
+  --off-w:#F5F4EE; --mid:#6B6A64; --border:#2E2E2C;
+  --pass:#3D9B30; --pass-bg:#0D260A;
+  --fail:#C43535; --fail-bg:#260A0A;
+  --accent:#E8E000;
+  --sans:'IBM Plex Sans',sans-serif; --mono:'IBM Plex Mono',monospace;
+  --r:8px;
+}
+html,body{min-height:100%;font-family:var(--sans);background:var(--dark);color:var(--off-w);}
+
+/* ── HEADER ── */
+header{
+  position:sticky;top:0;z-index:100;
+  background:var(--dark2);border-bottom:1px solid var(--border);
+  padding:0 24px;height:50px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-mark{width:28px;height:28px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.brand-co{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mid);}
+.brand-app{font-size:13px;font-weight:600;color:var(--off-w);}
+.hdr-right{display:flex;align-items:center;gap:12px;}
+#file-badge{font-size:11px;color:var(--mid);font-family:var(--mono);}
+.add-btn{padding:5px 13px;font-size:11px;font-weight:600;border-radius:5px;border:1px solid var(--border);background:var(--dark3);color:var(--mid);cursor:pointer;font-family:var(--sans);transition:all .12s;}
+.add-btn:hover{color:var(--off-w);border-color:var(--mid);}
+.clr-btn{padding:5px 13px;font-size:11px;font-weight:600;border-radius:5px;border:1px solid var(--border);background:none;color:var(--mid);cursor:pointer;font-family:var(--sans);transition:all .12s;}
+.clr-btn:hover{color:var(--fail);border-color:var(--fail);}
+
+/* ── DROP SCREEN ── */
+#drop-screen{
+  position:fixed;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:20px;
+  background:var(--dark);z-index:50;padding:40px;
+}
+#drop-screen.hidden{display:none;}
+.drop-box{
+  border:1.5px dashed var(--dark4);border-radius:14px;
+  padding:56px 80px;text-align:center;cursor:pointer;
+  background:var(--dark2);max-width:480px;width:100%;
+  transition:all .15s;
+}
+.drop-box:hover,.drop-box.over{border-color:var(--accent);}
+.drop-box h2{font-size:18px;font-weight:700;margin:12px 0 8px;}
+.drop-box p{font-size:13px;color:var(--mid);line-height:1.6;}
+.drop-hint{font-size:12px;color:var(--mid);}
+
+/* ── DASHBOARD ── */
+#dashboard{display:none;}
+#dashboard.visible{display:block;}
+
+/* ── TABS ── */
+.tabs{background:var(--dark2);border-bottom:1px solid var(--border);padding:0 24px;display:flex;gap:2px;}
+.tab{padding:11px 18px;font-size:13px;font-weight:500;color:var(--mid);background:none;border:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s;font-family:var(--sans);}
+.tab:hover{color:var(--off-w);}
+.tab.active{color:var(--off-w);border-bottom-color:var(--accent);}
+
+/* ── CONTENT ── */
+.content{padding:24px;max-width:1160px;margin:0 auto;}
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* ── FILTERS ── */
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:flex-end;}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);}
+.fg select{padding:7px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);min-width:150px;outline:none;}
+.fg select:focus{border-color:var(--accent);}
+.fg select option{background:var(--dark2);}
+
+/* ── STAT ROW ── */
+.stat-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;}
+.stat{background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;flex:1;min-width:120px;}
+.stat-val{font-size:26px;font-weight:700;font-family:var(--mono);margin-bottom:3px;}
+.stat-label{font-size:10px;color:var(--mid);text-transform:uppercase;letter-spacing:.07em;}
+
+/* ── CARDS ── */
+.card{background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:14px;}
+.card-title{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mid);margin-bottom:14px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:680px){.two-col{grid-template-columns:1fr;}}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{text-align:left;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mid);padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+td{padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.02);}
+.mono{font-family:var(--mono);font-size:11px;}
+.bold{font-weight:600;}
+.green{color:var(--pass);}
+.red{color:var(--fail);}
+.yellow{color:var(--accent);}
+.dim{color:var(--mid);}
+
+/* ── BAR ── */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.bar-lbl{font-size:12px;min-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--off-w);}
+.bar-track{flex:1;height:7px;background:var(--dark3);border-radius:4px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s;}
+.bar-val{font-size:11px;font-family:var(--mono);min-width:50px;text-align:right;color:var(--mid);}
+
+/* ── SPARKLINE ── */
+.spark{display:flex;align-items:flex-end;gap:1.5px;height:44px;padding:2px 0;}
+.spark-b{flex:1;min-width:3px;border-radius:2px 2px 0 0;cursor:pointer;opacity:.85;transition:opacity .1s;}
+.spark-b:hover{opacity:1;}
+
+/* ── HEATMAP ── */
+.hmap{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:8px;}
+.hmap-cell{aspect-ratio:1;border-radius:2px;background:var(--dark3);cursor:default;transition:opacity .1s;}
+.hmap-cell:hover{opacity:.75;}
+.hmap-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--mid);font-family:var(--mono);margin-top:4px;}
+
+/* ── BADGE ── */
+.badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;letter-spacing:.04em;}
+.b-pass{background:var(--pass-bg);color:var(--pass);}
+.b-fail{background:var(--fail-bg);color:var(--fail);}
+.b-warn{background:rgba(232,224,0,.12);color:var(--accent);}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:40px;color:var(--mid);font-size:13px;}
+
+/* ── SESSION DETAIL MODAL ── */
+#modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+#modal-bg.hidden{display:none;}
+#modal{background:var(--dark2);border:1px solid var(--border);border-radius:12px;width:100%;max-width:720px;max-height:85vh;overflow-y:auto;padding:24px;}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;}
+.modal-title{font-size:16px;font-weight:700;}
+.modal-sub{font-size:12px;color:var(--mid);margin-top:3px;}
+.modal-close{background:none;border:none;color:var(--mid);font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;}
+.modal-close:hover{color:var(--off-w);}
+/* ── PERFORMANCE TAB ── */
+.perf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px;}
+.tester-card{background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;}
+.tester-card-name{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.tester-metric{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);}
+.tester-metric:last-child{border-bottom:none;}
+.tester-metric-label{color:var(--mid);}
+.tester-metric-val{font-family:var(--mono);font-weight:600;}
+.flag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:4px;margin-top:6px;}
+.flag-warn{background:rgba(232,224,0,.12);color:var(--accent);}
+.flag-danger{background:var(--fail-bg);color:var(--fail);}
+.flag-ok{background:var(--pass-bg);color:var(--pass);}
+.flag-accept{background:rgba(100,160,255,.1);color:#6494e8;}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:600px){.compare-grid{grid-template-columns:1fr;}}
+.compare-metric{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;}
+.compare-metric:last-child{border-bottom:none;}
+.compare-metric-lbl{color:var(--mid);}
+.compare-vals{display:flex;gap:12px;}
+.cv{font-family:var(--mono);font-weight:700;}
+.winner{color:var(--pass);}
+.loser{color:var(--fail);}
+.neutral{color:var(--off-w);}
+.training-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.training-row:last-child{border-bottom:none;}
+.training-icon{font-size:18px;flex-shrink:0;margin-top:2px;}
+.training-tester{font-size:13px;font-weight:700;margin-bottom:2px;}
+.training-desc{font-size:12px;color:var(--mid);line-height:1.5;}
+.training-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:3px;margin-right:4px;margin-top:4px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">
+      <svg width="18" height="18" viewBox="0 0 100 100">
+        <polygon points="50,8 79,26 79,64 50,82 21,64 21,26" fill="none" stroke="#111" stroke-width="10"/>
+        <polyline points="30,54 42,68 72,30" fill="none" stroke="#111" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-co">IQC Station</div>
+      <div class="brand-app">Line Tracker Admin</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span id="file-badge"></span>
+    <button class="add-btn" onclick="document.getElementById('csv-in').click()">⬆ Add CSVs</button>
+    <button class="clr-btn" onclick="clearAll()">Clear all</button>
+    <input type="file" id="csv-in" accept=".csv" multiple style="display:none;" onchange="handleFiles(event)"/>
+  </div>
+</header>
+
+<!-- DROP SCREEN -->
+<div id="drop-screen">
+  <div style="text-align:center;">
+    <div style="font-size:13px;font-weight:700;margin-bottom:4px;">IQC Line Tracker — Admin</div>
+    <div style="font-size:12px;color:var(--mid);">Drop session CSVs exported from the Line Tracker app</div>
+  </div>
+  <div class="drop-box" id="drop-box" onclick="document.getElementById('csv-in').click()">
+    <div style="font-size:36px;">📂</div>
+    <h2>Drop CSV files here</h2>
+    <p>Drop one or many — one file per tester session.<br>Drag more files at any time to add to the view.</p>
+  </div>
+  <div class="drop-hint">All data stays on your computer · No server needed</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('overview')">Overview</button>
+    <button class="tab" onclick="showTab('testers')">Testers</button>
+    <button class="tab" onclick="showTab('components')">Components</button>
+    <button class="tab" onclick="showTab('defects')">Defects</button>
+    <button class="tab" onclick="showTab('sessions')">Sessions</button>
+    <button class="tab" onclick="showTab('performance')">📊 Output</button>
+    <button class="tab" onclick="showTab('planner')">📋 Planner</button>
+  </div>
+  <div class="content">
+
+    <!-- ══ OVERVIEW ══ -->
+    <div class="panel active" id="p-overview">
+      <div id="ov-stats" class="stat-row"></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Units/hr by tester</div>
+          <div id="ov-speed"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pass rate by tester</div>
+          <div id="ov-pass"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent sessions</div>
+        <div class="tbl-wrap"><table id="ov-recent"></table></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Top 5 defect reasons</div>
+          <div id="ov-defect-dist"></div>
+        </div>
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <div class="card-title" style="margin-bottom:0;">Pass rate trend</div>
+            <select id="ov-rate-period" onchange="renderOverview()" style="padding:3px 8px;background:var(--dark3);border:1px solid var(--border);border-radius:4px;font-family:var(--sans);font-size:11px;color:var(--mid);outline:none;">
+              <option value="day">Daily</option>
+              <option value="week" selected>Weekly</option>
+              <option value="month">Monthly</option>
+            </select>
+          </div>
+          <div id="ov-rate-trend"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div class="card-title" style="margin-bottom:0;">Daily throughput — units inspected</div>
+          <select id="ov-thru-period" onchange="renderOverview()" style="padding:3px 8px;background:var(--dark3);border:1px solid var(--border);border-radius:4px;font-family:var(--sans);font-size:11px;color:var(--mid);outline:none;">
+            <option value="day" selected>Daily</option>
+            <option value="week">Weekly</option>
+            <option value="month">Monthly</option>
+          </select>
+        </div>
+        <div id="ov-throughput"></div>
+      </div>
+    </div>
+
+    <!-- ══ TESTERS ══ -->
+    <div class="panel" id="p-testers">
+      <div class="filters">
+        <div class="fg"><label>Component</label>
+          <select id="t-comp" onchange="renderTesters()"><option value="">All</option></select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tester comparison <span style="font-weight:400;text-transform:none;font-size:11px;">— click a row to drill down</span></div>
+        <div class="tbl-wrap"><table id="t-table"></table></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Speed — avg units/hr</div>
+          <div id="t-speed-bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pass rate</div>
+          <div id="t-pass-bars"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div class="card-title" style="margin-bottom:0;">Speed trend — is each tester getting faster over time?</div>
+          <select id="t-trend-period" onchange="renderTesters()" style="padding:3px 8px;background:var(--dark3);border:1px solid var(--border);border-radius:4px;font-family:var(--sans);font-size:11px;color:var(--mid);outline:none;">
+            <option value="session" selected>Per session</option>
+            <option value="week">Weekly avg</option>
+            <option value="month">Monthly avg</option>
+          </select>
+        </div>
+        <div id="t-speed-trend"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cross-tester consistency — same component, different testers</div>
+        <div style="font-size:11px;color:var(--mid);margin-bottom:12px;margin-top:-8px;">How closely do testers agree on pass/fail rate for the same component?</div>
+        <div id="t-consistency"></div>
+      </div>
+    </div>
+
+    <!-- ══ COMPONENTS ══ -->
+    <div class="panel" id="p-components">
+      <div class="filters">
+        <div class="fg"><label>Tester</label>
+          <select id="c-tester" onchange="renderComponents()"><option value="">All</option></select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Component breakdown</div>
+        <div class="tbl-wrap"><table id="c-table"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Pass rate per component</div>
+        <div id="c-bars"></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div class="card-title" style="margin-bottom:0;">Avg inspection time trend per component</div>
+          <select id="c-trend-period" onchange="renderComponents()" style="padding:3px 8px;background:var(--dark3);border:1px solid var(--border);border-radius:4px;font-family:var(--sans);font-size:11px;color:var(--mid);outline:none;">
+            <option value="day" selected>Daily</option>
+            <option value="week">Weekly avg</option>
+            <option value="month">Monthly avg</option>
+          </select>
+        </div>
+        <div id="c-time-trend"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Defect heatmap — which defect types appear most on which components</div>
+        <div id="c-defect-heat"></div>
+      </div>
+    </div>
+
+    <!-- ══ DEFECTS ══ -->
+    <div class="panel" id="p-defects">
+      <div class="filters">
+        <div class="fg"><label>Component</label>
+          <select id="d-comp" onchange="renderDefects()"><option value="">All</option></select>
+        </div>
+        <div class="fg"><label>Tester</label>
+          <select id="d-tester" onchange="renderDefects()"><option value="">All</option></select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Defect frequency</div>
+        <div id="d-bars"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Defect detail</div>
+        <div class="tbl-wrap"><table id="d-table"></table></div>
+      </div>
+    </div>
+
+    <!-- ══ SESSIONS ══ -->
+    <div class="panel" id="p-sessions">
+      <div class="filters">
+        <div class="fg"><label>Tester</label>
+          <select id="s-tester" onchange="renderSessions()"><option value="">All</option></select>
+        </div>
+        <div class="fg"><label>Component</label>
+          <select id="s-comp" onchange="renderSessions()"><option value="">All</option></select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">All sessions <span style="font-weight:400;text-transform:none;font-size:11px;">— click a row to see the full log</span></div>
+        <div class="tbl-wrap"><table id="s-table"></table></div>
+      </div>
+    </div>
+
+    <!-- ══ PERFORMANCE ══ -->
+            <div class="panel" id="p-performance">
+
+      <!-- What this is -->
+      <div style="background:rgba(100,120,180,.08);border:1px solid rgba(100,120,180,.3);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;">
+        <div style="font-size:11px;color:var(--mid);line-height:1.7;">
+          <strong style="color:var(--off-w);">A record of work completed</strong> — who inspected what, on which day, and how many units. Used for planning and traceability.
+          Output depends on which components were assigned, so these numbers are not a measure of individual performance.
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="fg"><label>Show</label>
+          <select id="out-view" onchange="renderPerformance()">
+            <option value="date" selected>By day</option>
+            <option value="tester">By person</option>
+            <option value="comp">By component</option>
+          </select>
+        </div>
+        <div class="fg"><label>Person</label>
+          <select id="out-who" onchange="renderPerformance()"><option value="">Everyone</option></select>
+        </div>
+        <div class="fg"><label>Component</label>
+          <select id="out-comp" onchange="renderPerformance()"><option value="">All</option></select>
+        </div>
+      </div>
+
+      <!-- Totals -->
+      <div class="card">
+        <div id="out-totals"></div>
+      </div>
+
+      <!-- Main output table -->
+      <div class="card">
+        <div class="card-title" id="out-title">Output</div>
+        <div class="card-sub" style="font-size:11px;color:var(--mid);margin-top:-8px;margin-bottom:12px;">Click any column heading to sort.</div>
+        <div class="tbl-wrap"><table id="out-table"></table></div>
+      </div>
+
+      <!-- Component difficulty -->
+      <div class="card">
+        <div class="card-title">Component difficulty</div>
+        <div class="card-sub" style="font-size:11px;color:var(--mid);margin-top:-8px;margin-bottom:14px;">Components with a high fail rate across everyone — points to a product or supplier issue rather than a people issue.</div>
+        <div id="pf-comp-diff"></div>
+      </div>
+    </div>
+
+    <!-- ══ PLANNER ══ -->
+    <div class="panel" id="p-planner">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:6px;">
+          <div class="card-title" style="margin-bottom:0;">Today's inspection targets</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="pl-shift" style="padding:5px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;color:var(--off-w);outline:none;" onchange="renderPlanner()">
+              <option value="7">Shift: 7am – 3pm</option>
+              <option value="8" selected>Shift: 8am – 4pm</option>
+              <option value="9">Shift: 9am – 5pm</option>
+            </select>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:var(--mid);padding:5px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);" title="Include the estimated time column on the per-person printout">
+              <input type="checkbox" id="pl-show-est" checked style="width:14px;height:14px;cursor:pointer;accent-color:var(--accent);"/>
+              Show est. time
+            </label>
+            <button onclick="plPrint('print')" style="padding:6px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;transition:all .12s;" onmouseover="this.style.color='var(--off-w)';this.style.borderColor='var(--mid)';" onmouseout="this.style.color='var(--mid)';this.style.borderColor='var(--border)';">🖨 Print per-person</button>
+            <button onclick="plPrint('pdf')" style="padding:6px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;transition:all .12s;" onmouseover="this.style.color='var(--off-w)';this.style.borderColor='var(--mid)';" onmouseout="this.style.color='var(--mid)';this.style.borderColor='var(--border)';">📄 PDF per-person</button>
+            <button onclick="plTeamPrint('print')" style="padding:6px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;transition:all .12s;" onmouseover="this.style.color='var(--off-w)';this.style.borderColor='var(--mid)';" onmouseout="this.style.color='var(--mid)';this.style.borderColor='var(--border)';">🖨 Print team plan</button>
+            <button onclick="plTeamPrint('pdf')" style="padding:6px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;transition:all .12s;" onmouseover="this.style.color='var(--off-w)';this.style.borderColor='var(--mid)';" onmouseout="this.style.color='var(--mid)';this.style.borderColor='var(--border)';">📄 PDF team plan</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--mid);margin-bottom:20px;">Set who's in today, paste your IQC report, and get suggested assignments. Nothing is locked — change anything.</div>
+
+        <!-- WHO'S IN TODAY -->
+        <div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:700;color:var(--off-w);margin-bottom:10px;">Who's in today?</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="pl-avail-sel" style="padding:7px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;min-width:160px;">
+              <option value="">— from past sessions —</option>
+            </select>
+            <button onclick="plAddAvailTester()" style="padding:7px 14px;background:var(--dark3);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;" onmouseover="this.style.color='var(--off-w)';" onmouseout="this.style.color='var(--mid)';">+ Add</button>
+            <span style="color:var(--dim);font-size:12px;">or</span>
+            <input type="text" id="pl-avail-new" placeholder="type a new name…" onkeydown="if(event.key==='Enter')plAddNewTester()"
+              style="padding:7px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;min-width:150px;"/>
+            <button onclick="plAddNewTester()" style="padding:7px 14px;background:var(--dark3);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;" onmouseover="this.style.color='var(--off-w)';" onmouseout="this.style.color='var(--mid)';">+ Add new</button>
+          </div>
+          <div style="font-size:11px;color:var(--dim);margin-top:6px;">New inspectors have no recorded speed yet — their estimates use the team average until they've logged sessions.</div>
+          <div id="pl-avail-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
+        </div>
+
+        <!-- PASTE FROM IQC REPORT -->
+        <div style="margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+          <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;">
+            <div style="font-size:22px;flex-shrink:0;">📋</div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--off-w);margin-bottom:3px;">Import from IQC Report</div>
+              <div style="font-size:12px;color:var(--mid);line-height:1.7;">
+                In your IQC report spreadsheet, select the rows you want to plan → <kbd style="background:var(--dark3);border:1px solid var(--dark4);border-radius:3px;padding:1px 6px;font-family:var(--mono);font-size:10px;">Ctrl+C</kbd> → click the box below → <kbd style="background:var(--dark3);border:1px solid var(--dark4);border-radius:3px;padding:1px 6px;font-family:var(--mono);font-size:10px;">Ctrl+V</kbd><br>
+                Columns are detected automatically. To fix one: <strong style="color:var(--off-w);">pick the field, then click its column</strong>. Dates accept dd/mm/yy, dd.mm.yyyy or dd/Jul/2026.
+              </div>
+            </div>
+          </div>
+
+          <div id="pl-paste-zone" tabindex="0"
+            style="border:1.5px dashed var(--dark4);border-radius:var(--r);padding:18px;text-align:center;cursor:text;transition:border-color .15s;outline:none;position:relative;"
+            onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor=''"
+            onpaste="plHandlePaste(event)">
+            <div id="pl-paste-hint" style="color:var(--mid);font-size:13px;">Click here → press <strong style="color:var(--off-w);">Ctrl+V</strong></div>
+            <textarea id="pl-paste-area" style="position:absolute;opacity:0;width:1px;height:1px;top:0;left:0;" tabindex="-1" onpaste="plHandlePaste(event)"></textarea>
+          </div>
+
+          <!-- Preview panel — shown after paste, no column clicks needed -->
+          <div id="pl-paste-panel" style="display:none;margin-top:12px;">
+            <div style="background:var(--dark3);border:1px solid var(--dark4);border-radius:var(--r);padding:10px 12px;margin-bottom:10px;">
+              <div style="font-size:11px;color:var(--mid);margin-bottom:8px;">
+                <strong style="color:var(--off-w);">1.</strong> Pick a field &nbsp;→&nbsp; <strong style="color:var(--off-w);">2.</strong> click its column in the table below
+              </div>
+              <div id="pl-field-picker" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <div id="pl-detect-status" style="font-size:12px;margin-bottom:8px;"></div>
+            <div style="overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);margin-bottom:10px;">
+              <table id="pl-paste-table" style="border-collapse:collapse;font-size:12px;width:100%;min-width:400px;"></table>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+              <div class="fg">
+                <label>Finish by</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="datetime-local" id="pl-paste-deadline" style="padding:7px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;"/>
+                  <button onclick="plSetTodayDeadline('pl-paste-deadline')" style="padding:7px 10px;background:var(--dark3);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:11px;font-weight:600;color:var(--mid);cursor:pointer;" onmouseover="this.style.color='var(--accent)';" onmouseout="this.style.color='var(--mid)';">Today EOD</button>
+                </div>
+              </div>
+              <button onclick="plImportPaste()" id="pl-import-btn" style="padding:9px 20px;background:var(--accent);color:var(--dark);border:none;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;align-self:flex-end;" disabled>Add to plan →</button>
+              <button onclick="plClearPaste()" style="padding:9px 14px;background:none;border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;color:var(--mid);cursor:pointer;align-self:flex-end;">Clear</button>
+              <div style="font-size:11px;color:var(--mid);align-self:center;" id="pl-paste-count"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADD MANUALLY -->
+        <div id="pl-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid var(--border);">
+          <div class="fg"><label>Component</label><select id="pl-comp" style="min-width:200px;"><option value="">— select —</option></select></div>
+          <div class="fg"><label>Quantity</label><input type="number" id="pl-qty" min="1" step="1" placeholder="e.g. 150" style="padding:7px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);width:120px;outline:none;"/></div>
+          <div class="fg"><label>Finish by</label><div style="display:flex;gap:6px;">
+            <input type="datetime-local" id="pl-deadline" style="padding:7px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;"/>
+            <button onclick="plSetTodayDeadline('pl-deadline')" style="padding:7px 10px;background:var(--dark3);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:11px;font-weight:600;color:var(--mid);cursor:pointer;" onmouseover="this.style.color='var(--accent)';" onmouseout="this.style.color='var(--mid)';">Today EOD</button>
+          </div></div>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:var(--mid);align-self:flex-end;padding:8px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);">
+            <input type="checkbox" id="pl-new-fallback" style="width:15px;height:15px;cursor:pointer;accent-color:#8a7ad0;"/>
+            100% fallback
+          </label>
+          <button onclick="plAddRow()" style="padding:8px 18px;background:var(--accent);color:var(--dark);border:none;border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;align-self:flex-end;">+ Add</button>
+        </div>
+
+        <!-- PLAN ROWS (target cards) -->
+        <div id="pl-rows"></div>
+
+        <!-- SUMMARY -->
+        <div id="pl-summary" style="display:none;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+          <div id="pl-summary-rows"></div>
+          <div id="pl-notes"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SESSION DETAIL MODAL -->
+<div id="modal-bg" class="hidden" onclick="closeModal()">
+  <div id="modal" onclick="event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modal-title"></div>
+        <div class="modal-sub" id="modal-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ══ DATA ══════════════════════════════════════════════════════════════════════
+let _sessions = []; // parsed sessions
+
+// ══ DROP / FILE HANDLING ══════════════════════════════════════════════════════
+const dropBox = document.getElementById('drop-box');
+dropBox.addEventListener('dragover',  e => { e.preventDefault(); dropBox.classList.add('over'); });
+dropBox.addEventListener('dragleave', () => dropBox.classList.remove('over'));
+dropBox.addEventListener('drop', e => { e.preventDefault(); dropBox.classList.remove('over'); loadFiles([...e.dataTransfer.files]); });
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const csvs = [...e.dataTransfer.files].filter(f => f.name.endsWith('.csv'));
+  if (csvs.length) loadFiles(csvs);
+});
+
+function handleFiles(e) { loadFiles([...e.target.files]); e.target.value = ''; }
+
+function loadFiles(files) {
+  const csvs = files.filter(f => f.name.endsWith('.csv'));
+  if (!csvs.length) return;
+  let done = 0;
+  csvs.forEach(file => {
+    const r = new FileReader();
+    r.onload = e => {
+      const s = parseCSV(e.target.result, file.name);
+      if (s) {
+        // deduplicate by tester+date+comps
+        const key = s.tester + '|' + s.date + '|' + s.comps.join(',');
+        if (!_sessions.some(x => x.key === key)) { s.key = key; _sessions.push(s); }
+      }
+      if (++done === csvs.length) {
+        _sessions.sort((a, b) => new Date(b.dateRaw) - new Date(a.dateRaw));
+        buildCompFloors(_sessions);
+        document.getElementById('file-badge').textContent = _sessions.length + ' session' + (_sessions.length !== 1 ? 's' : '');
+        document.getElementById('drop-screen').classList.add('hidden');
+        document.getElementById('dashboard').classList.add('visible');
+        initFilters();
+        renderAll();
+      }
+    };
+    r.readAsText(file);
+  });
+}
+
+function clearAll() {
+  _sessions = [];
+  document.getElementById('file-badge').textContent = '';
+  document.getElementById('dashboard').classList.remove('visible');
+  document.getElementById('drop-screen').classList.remove('hidden');
+}
+
+// ══ CSV PARSER ════════════════════════════════════════════════════════════════
+function parseCSV(text, filename) {
+  const lines = text.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  if (lines.length < 3) return null;
+
+  // Find header row
+  const headerIdx = lines.findIndex(l => l.toLowerCase().startsWith('unit #') || l.toLowerCase().startsWith('screen #'));
+  if (headerIdx < 0) return null;
+  const headers = lines[headerIdx].split(',').map(h => h.trim().toLowerCase());
+
+  // Parse summary block
+  let tester = '', date = '', dateRaw = '';
+  const compSet = new Set();
+  const failReasonTotals = {};
+  let totalSummary = 0, passedSummary = 0, failedSummary = 0;
+  let avgGapMs = null, uph = null, fastMs = null, slowMs = null, avgFdMs = null;
+
+  lines.forEach(l => {
+    const [k, ...vs] = l.split(','); const v = vs.join(',').trim();
+    const kl = k.toLowerCase().trim();
+    if (kl === 'tester')                  tester       = v;
+    if (kl === 'date') {
+      date = v;
+      // Line Tracker writes "dd-MM-yyyy" or "dd/MM/yyyy" — convert to ISO yyyy-MM-dd for Date() parsing
+      const dParts = v.match(/^(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{2,4})$/);
+      if (dParts) {
+        const [, dd, mm, yy] = dParts;
+        const yyyy = yy.length === 2 ? '20' + yy : yy;
+        dateRaw = `${yyyy}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`;
+      } else {
+        dateRaw = v; // already ISO or unknown — try as-is
+      }
+    }
+    if (kl === 'total')                   totalSummary  = parseInt(v) || 0;
+    if (kl === 'passed')                  passedSummary = parseInt(v) || 0;
+    if (kl === 'failed')                  failedSummary = parseInt(v) || 0;
+    if (kl === 'avg gap (ms)')            avgGapMs     = parseFloat(v) || null;
+    if (kl === 'units per hour')          uph          = parseFloat(v) || null;
+    if (kl === 'fastest (ms)')            fastMs       = parseFloat(v) || null;
+    if (kl === 'slowest (ms)')            slowMs       = parseFloat(v) || null;
+    if (kl === 'avg fail detect (ms)')    avgFdMs      = parseFloat(v) || null;
+  });
+
+  // Parse log rows
+  const logs = [];
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const l = lines[i];
+    if (!l || l.startsWith('Tester') || l.startsWith('Date') || l.startsWith('Total') ||
+        l.startsWith('Passed') || l.startsWith('Failed') || l.startsWith('Avg') ||
+        l.startsWith('Units') || l.startsWith('Fastest') || l.startsWith('Slowest') ||
+        l.startsWith('Gaps') || l.startsWith('Components')) continue;
+
+    const cols = splitRow(l);
+    if (cols.length < 4) continue;
+    const unitNum    = parseInt(cols[0]);
+    if (isNaN(unitNum) || unitNum < 1) continue;
+
+    const localTime  = cols[1] || '';
+    const compRaw    = cols[2] || '';  // "10-206 Zen CapTouch"
+    const result     = cols[3] || '';
+    const failReason = cols[4] || '';
+    const gapMs      = parseFloat(cols[6]) || null;
+    const failDetMs  = parseFloat(cols[7] || '') || null;
+
+    // Split comp: first token is code, rest is name
+    const compParts = compRaw.trim().split(' ');
+    const compCode  = compParts[0] || 'GEN';
+    const compName  = compParts.slice(1).join(' ') || compCode;
+    compSet.add(compCode);
+
+    if (result === 'Fail' && failReason) {
+      failReasonTotals[failReason] = (failReasonTotals[failReason] || 0) + 1;
+    }
+
+    logs.push({ unitNum, localTime, compCode, compName, result, failReason, gapMs, failDetMs });
+  }
+
+  if (!tester && filename) tester = filename.replace(/\.csv$/i, '').split(' ').slice(0, -1).join(' ').trim() || filename;
+
+  const comps = [...compSet];
+  const total  = logs.length || totalSummary;
+  const passed = logs.filter(l => l.result === 'Pass').length || passedSummary;
+  const failed = logs.filter(l => l.result === 'Fail').length || failedSummary;
+  const rate   = total ? Math.round(passed / total * 100) : 0;
+
+  // Recompute timing from raw logs using cleanGaps (IQR + hard floor)
+  const rawGaps = logs.map(l => l.gapMs).filter(Boolean);
+  const gs = gapStats(rawGaps);
+  const cleanAvgMs  = gs ? gs.mean   : avgGapMs;
+  const cleanFastMs = gs ? gs.min    : fastMs;
+  const cleanSlowMs = gs ? gs.max    : slowMs;
+  const cleanUph    = gs ? gs.uph    : uph;
+  const excludedGaps= gs ? gs.excluded : 0;
+
+  // Working time span — first and last logged unit of the session
+  const times     = logs.map(l => l.localTime).filter(Boolean).sort();
+  const firstTime = times.length ? times[0] : '';
+  const lastTime  = times.length ? times[times.length-1] : '';
+
+  return { tester, date, dateRaw, comps, total, passed, failed, rate,
+    avgGapMs: cleanAvgMs, uph: cleanUph,
+    fastMs: cleanFastMs, slowMs: cleanSlowMs,
+    avgFdMs, failReasonTotals, logs, filename, excludedGaps,
+    firstTime, lastTime };
+}
+
+function splitRow(row) {
+  const result = []; let cur = ''; let inQ = false;
+  for (const ch of row) {
+    if (ch === '"') inQ = !inQ;
+    else if (ch === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+// ══ HELPERS ══════════════════════════════════════════════════════════════════
+function escH(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtMs(ms) {
+  if (!ms || ms <= 0) return '—';
+  if (ms < 60000) return (ms / 1000).toFixed(1) + 's';
+  return Math.floor(ms / 60000) + 'm ' + Math.round((ms % 60000) / 1000) + 's';
+}
+function avg(arr) { return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0; }
+function uniq(arr) { return [...new Set(arr.filter(Boolean))].sort(); }
+
+// ── GAP CLEANING — per-component auto-detected floor + IQR ───────────────────
+const BREAK_MS   = 600000; // 10 min = break, excluded upstream
+const ABS_MIN_MS = 5000;   // absolute minimum — 5s is impossible for any component
+let _compFloors  = {};     // key: compCode → 5th-percentile gap ms
+
+function buildCompFloors(sessions) {
+  const byComp = {};
+  sessions.forEach(s => s.logs.forEach(l => {
+    if (!l.gapMs || l.gapMs >= BREAK_MS) return;
+    if (!byComp[l.compCode]) byComp[l.compCode] = [];
+    byComp[l.compCode].push(l.gapMs);
+  }));
+  _compFloors = {};
+  Object.entries(byComp).forEach(([code, gaps]) => {
+    if (gaps.length < 10) { _compFloors[code] = ABS_MIN_MS; return; }
+    const sorted = [...gaps].sort((a,b) => a-b);
+    const p5idx  = Math.max(0, Math.floor(sorted.length * 0.05));
+    _compFloors[code] = Math.max(ABS_MIN_MS, sorted[p5idx]);
+  });
+}
+
+function getFloor(compCode) { return _compFloors[compCode] || ABS_MIN_MS; }
+
+function cleanGaps(gaps, compCode) {
+  const floor      = getFloor(compCode);
+  const aboveFloor = gaps.filter(g => g >= floor && g < BREAK_MS);
+  const belowFloor = gaps.filter(g => g < floor);
+  if (aboveFloor.length < 4) return { valid: aboveFloor, outliers: belowFloor, floor };
+  const sorted = [...aboveFloor].sort((a,b) => a-b);
+  const q1 = sorted[Math.floor(sorted.length * 0.25)];
+  const q3 = sorted[Math.floor(sorted.length * 0.75)];
+  const iqr = q3 - q1;
+  const upper    = q3 + 2.5 * iqr;
+  const valid    = aboveFloor.filter(g => g <= upper);
+  const outliers = [...belowFloor, ...aboveFloor.filter(g => g > upper)];
+  return { valid, outliers, floor, upper };
+}
+
+function gapStats(gaps, compCode) {
+  const { valid, outliers, floor } = cleanGaps(gaps, compCode || '');
+  if (!valid.length) return null;
+  const sorted = [...valid].sort((a,b) => a-b);
+  const mean   = Math.round(avg(valid));
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const min    = Math.min(...valid);
+  const max    = Math.max(...valid);
+  const uph    = Math.round(3600000 / mean);
+  return { mean, median, min, max, uph, count: valid.length, excluded: outliers.length, floor };
+}
+
+function barRow(label, val, max, color, suffix = '') {
+  const pct = max ? Math.round(val / max * 100) : 0;
+  return `<div class="bar-row">
+    <div class="bar-lbl" title="${escH(label)}">${escH(label)}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color};"></div></div>
+    <div class="bar-val">${val}${suffix}</div>
+  </div>`;
+}
+
+function filter(opts = {}) {
+  return _sessions.filter(s => {
+    if (opts.tester && s.tester !== opts.tester) return false;
+    if (opts.comp   && !s.comps.includes(opts.comp)) return false;
+    return true;
+  });
+}
+
+function initFilters() {
+  const testers = uniq(_sessions.map(s => s.tester));
+  const comps   = uniq(_sessions.flatMap(s => s.comps));
+
+  function pop(id, items) {
+    const sel = document.getElementById(id); if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All</option>';
+    items.forEach(v => { const o = document.createElement('option'); o.value = o.textContent = v; sel.appendChild(o); });
+    if (cur) sel.value = cur;
+  }
+  pop('t-comp',   comps);
+  pop('c-tester', testers);
+  pop('d-comp',   comps);
+  pop('d-tester', testers);
+  pop('s-tester', testers);
+  pop('s-comp',   comps);
+  // Tester selects for comparison — include blank option
+  // Output tab — person and component filters
+  const outWho = document.getElementById('out-who');
+  if (outWho) {
+    const prev = outWho.value;
+    outWho.innerHTML = '<option value="">Everyone</option>';
+    testers.forEach(v => { const o=document.createElement('option'); o.value=o.textContent=v; outWho.appendChild(o); });
+    if (prev) outWho.value = prev;
+  }
+  const outComp = document.getElementById('out-comp');
+  if (outComp) {
+    const prev = outComp.value;
+    outComp.innerHTML = '<option value="">All</option>';
+    comps.forEach(v => { const o=document.createElement('option'); o.value=o.textContent=v; outComp.appendChild(o); });
+    if (prev) outComp.value = prev;
+  }
+  // Planner — component dropdown with [code] name format
+  const plCompSel = document.getElementById('pl-comp');
+  if (plCompSel) {
+    plCompSel.innerHTML = '<option value="">— select —</option>';
+    comps.forEach(code => {
+      const name = (() => { for (const s of _sessions) { const l = s.logs.find(l => l.compCode===code); if (l&&l.compName&&l.compName!==code) return l.compName; } return ''; })();
+      const o = document.createElement('option');
+      o.value = code; o.textContent = name ? `[${code}] ${name}` : code;
+      plCompSel.appendChild(o);
+    });
+  }
+  // Planner available tester selector
+  const plAvailSel = document.getElementById('pl-avail-sel');
+  if (plAvailSel) {
+    plAvailSel.innerHTML = '<option value="">— add tester —</option>';
+    testers.forEach(v => { const o=document.createElement('option'); o.value=o.textContent=v; plAvailSel.appendChild(o); });
+  }
+}
+
+// ══ TABS ══════════════════════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[onclick="showTab('${name}')"]`).classList.add('active');
+  document.getElementById('p-' + name).classList.add('active');
+  const fn = { overview: renderOverview, testers: renderTesters, components: renderComponents, defects: renderDefects, sessions: renderSessions, performance: renderPerformance, planner: renderPlanner };
+  if (fn[name]) fn[name]();
+}
+
+function renderAll() { renderOverview(); renderTesters(); renderComponents(); renderDefects(); renderSessions(); }
+
+// ── Chart helpers — used by Overview, Testers, Components ────────────────────
+function groupByPeriod(sessions, period) {
+  const map = {};
+  sessions.forEach(x => {
+    if (!x.dateRaw) return;
+    const d = new Date(x.dateRaw);
+    if (isNaN(d.getTime())) return; // skip unparseable dates
+    let key, label;
+    if (period === 'day') {
+      key = d.toISOString().slice(0,10);
+      label = d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    } else if (period === 'week') {
+      const mon = new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+      key = mon.toISOString().slice(0,10);
+      label = mon.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    } else {
+      key = d.toISOString().slice(0,7);
+      label = d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'});
+    }
+    if (!map[key]) map[key] = { label, sessions:[] };
+    map[key].sessions.push(x);
+  });
+  return Object.entries(map).sort((a,b)=>a[0]<b[0]?-1:1);
+}
+
+function svgLineChart(pts, color, W, H, pad, fmt, minV, maxV) {
+  if (pts.length < 2) return null;
+  const xS    = (W-pad*2) / Math.max(pts.length-1,1);
+  const range = maxV-minV || 1;
+  const yS    = (H-24) / range;
+  const coords = pts.map((p,i) => ({ x:pad+i*xS, y:H-12-(p.v-minV)*yS, v:p.v, l:p.l }));
+  const poly   = coords.map(c=>`${c.x},${c.y}`).join(' ');
+  const area   = `${pad},${H-12} `+coords.map(c=>`${c.x},${c.y}`).join(' ')+` ${coords[coords.length-1].x},${H-12}`;
+  const dotStep = Math.max(1,Math.ceil(coords.length/8));
+  const dots   = coords.map((c,i)=>`<circle cx="${c.x}" cy="${c.y}" r="${i%dotStep===0||i===coords.length-1?4:2}" fill="${color}" stroke="var(--dark)" stroke-width="1.5"><title>${c.l}: ${fmt(c.v)}</title></circle>`).join('');
+  const lblStep = Math.max(1,Math.ceil(coords.length/7));
+  const labels = coords.filter((_,i)=>i%lblStep===0||i===coords.length-1).map(c=>`<text x="${c.x}" y="${H+4}" text-anchor="middle" font-size="9" fill="var(--mid)">${c.l}</text>`).join('');
+  const valLabels = coords.filter((_,i)=>i%dotStep===0||i===coords.length-1).map(c=>`<text x="${c.x}" y="${c.y-7}" text-anchor="middle" font-size="9" fill="${color}">${fmt(c.v)}</text>`).join('');
+  const grids  = Array.from({length:5},(_,i)=>{
+    const v=minV+(range/4)*i; const y=H-12-(v-minV)*yS;
+    return `<line x1="${pad}" y1="${y}" x2="${W-10}" y2="${y}" stroke="var(--border)" stroke-width="0.5"/><text x="${pad-4}" y="${y+3}" text-anchor="end" font-size="8" fill="var(--dim)">${fmt(v)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H+16}" style="width:100%;overflow:visible;">${grids}<polygon points="${area}" fill="${color}" fill-opacity="0.08"/><polyline points="${poly}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>${dots}${labels}${valLabels}</svg>`;
+}
+
+function svgBarChart(pts, color, W, H, pad, fmt) {
+  if (!pts.length) return null;
+  const maxV = Math.max(...pts.map(p=>p.v),1);
+  const xS   = (W-pad*2)/pts.length;
+  const barW = Math.max(2,Math.floor(xS)-2);
+  const bars = pts.map((p,i)=>{
+    const bh=Math.max(2,Math.round(p.v/maxV*(H-24)));
+    const x=pad+i*xS+(xS-barW)/2; const y=H-12-bh;
+    return `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" fill="${color}" rx="1"><title>${p.l}: ${fmt(p.v)}</title></rect>`;
+  }).join('');
+  const lblStep=Math.max(1,Math.ceil(pts.length/8));
+  const labels=pts.filter((_,i)=>i%lblStep===0||i===pts.length-1).map((p,_,arr)=>{
+    const i=pts.indexOf(p); return `<text x="${pad+i*xS+xS/2}" y="${H+4}" text-anchor="middle" font-size="9" fill="var(--mid)">${p.l}</text>`;
+  }).join('');
+  const valStep=Math.max(1,Math.ceil(pts.length/5));
+  const vals=pts.filter((_,i)=>i%valStep===0||i===pts.length-1).map((p,_,arr)=>{
+    const i=pts.indexOf(p); const bh=Math.max(2,Math.round(p.v/maxV*(H-24)));
+    return `<text x="${pad+i*xS+xS/2}" y="${H-12-bh-4}" text-anchor="middle" font-size="8" fill="${color}">${fmt(p.v)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H+16}" style="width:100%;overflow:visible;">${bars}${labels}${vals}</svg>`;
+}
+
+// ══ OVERVIEW ══════════════════════════════════════════════════════════════════
+function renderOverview() {
+  const s = _sessions;
+  const totalUnits  = s.reduce((a, b) => a + b.total, 0);
+  const totalFails  = s.reduce((a, b) => a + b.failed, 0);
+  const uphVals     = s.map(x => x.uph).filter(Boolean);
+  const avgUph      = uphVals.length ? Math.round(avg(uphVals)) : null;
+  const rateVals    = s.map(x => x.rate);
+  const avgRate     = rateVals.length ? Math.round(avg(rateVals)) : null;
+  const testers     = uniq(s.map(x => x.tester)).length;
+
+  document.getElementById('ov-stats').innerHTML = [
+    ['Sessions',    s.length,               ''],
+    ['Units total', totalUnits.toLocaleString(), ''],
+    ['Testers',     testers,                ''],
+    ['Avg pass rate', avgRate !== null ? avgRate + '%' : '—', avgRate >= 90 ? 'var(--pass)' : avgRate >= 75 ? 'var(--accent)' : 'var(--fail)'],
+    ['Total failed', totalFails,            totalFails > 0 ? 'var(--fail)' : ''],
+    ['Avg units/hr', avgUph || '—',         'var(--accent)'],
+  ].map(([l, v, c]) => `<div class="stat"><div class="stat-val" style="color:${c || 'var(--off-w)'};">${v}</div><div class="stat-label">${l}</div></div>`).join('');
+
+  // Speed bars
+  const byT = {};
+  s.forEach(x => { if (!byT[x.tester]) byT[x.tester] = []; if (x.uph) byT[x.tester].push(x.uph); });
+  const speedRows = Object.entries(byT).map(([t, vals]) => ({ t, uph: vals.length ? Math.round(avg(vals)) : null })).filter(r => r.uph).sort((a, b) => b.uph - a.uph);
+  const maxUph    = speedRows[0]?.uph || 1;
+  document.getElementById('ov-speed').innerHTML = speedRows.map(r => barRow(r.t, r.uph, maxUph, 'var(--accent)', '/hr')).join('') || '<div class="empty">No speed data yet.</div>';
+
+  // Pass rate bars
+  const byTP = {};
+  s.forEach(x => { if (!byTP[x.tester]) byTP[x.tester] = []; byTP[x.tester].push(x.rate); });
+  const passRows = Object.entries(byTP).map(([t, vals]) => ({ t, rate: Math.round(avg(vals)) })).sort((a, b) => b.rate - a.rate);
+  document.getElementById('ov-pass').innerHTML = passRows.map(r => barRow(r.t, r.rate, 100, r.rate >= 90 ? 'var(--pass)' : r.rate >= 75 ? 'var(--accent)' : 'var(--fail)', '%')).join('');
+
+  // Recent sessions table
+  document.getElementById('ov-recent').innerHTML = `
+    <thead><tr><th>Date</th><th>Tester</th><th>Components</th><th>Total</th><th>Failed</th><th>Pass rate</th><th>Units/hr</th></tr></thead>
+    <tbody>${s.slice(0, 10).map((x, i) => `<tr style="cursor:pointer;" onclick="openModal(${_sessions.indexOf(x)})">
+      <td class="mono dim">${escH(x.date)}</td>
+      <td class="bold">${escH(x.tester)}</td>
+      <td class="dim" style="font-size:11px;">${escH(x.comps.join(', '))}</td>
+      <td class="mono">${x.total}</td>
+      <td class="mono ${x.failed > 0 ? 'red' : 'dim'}">${x.failed}</td>
+      <td class="mono bold" style="color:${x.rate >= 90 ? 'var(--pass)' : x.rate >= 75 ? 'var(--accent)' : 'var(--fail)'};">${x.rate}%</td>
+      <td class="mono yellow">${x.uph || '—'}</td>
+    </tr>`).join('')}</tbody>`;
+
+  // ── Top 5 defect reasons ──────────────────────────────────────────────────
+  const defCounts = {};
+  s.forEach(x => x.logs.filter(l=>l.result==='Fail'&&l.failReason).forEach(l=>{
+    defCounts[l.failReason] = (defCounts[l.failReason]||0) + 1;
+  }));
+  const top5 = Object.entries(defCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxDef = top5[0]?.[1] || 1;
+  document.getElementById('ov-defect-dist').innerHTML = top5.length
+    ? top5.map(([r,n]) => barRow(r, n, maxDef, 'var(--fail)', '')).join('')
+    : '<div class="empty">No defect data yet.</div>';
+
+  // ── Pass rate trend ───────────────────────────────────────────────────────
+  const ratePeriod = document.getElementById('ov-rate-period')?.value || 'week';
+  const rateGroups = groupByPeriod(s, ratePeriod);
+  if (rateGroups.length >= 2) {
+    const pts = rateGroups.map(([,g]) => ({ l:g.label, v:Math.round(avg(g.sessions.map(x=>x.rate))) }));
+    const minR = Math.max(0, Math.min(...pts.map(p=>p.v))-5);
+    const maxR = Math.min(100, Math.max(...pts.map(p=>p.v))+5);
+    const chart = svgLineChart(pts,'var(--accent)',560,130,36,v=>v+'%',minR,maxR);
+    document.getElementById('ov-rate-trend').innerHTML = chart || '<div class="empty">Not enough data.</div>';
+  } else {
+    document.getElementById('ov-rate-trend').innerHTML = '<div class="empty">Need at least 2 data points to show trend.</div>';
+  }
+
+  // ── Throughput chart ──────────────────────────────────────────────────────
+  const thruPeriod = document.getElementById('ov-thru-period')?.value || 'day';
+  const thruGroups = groupByPeriod(s, thruPeriod);
+  if (thruGroups.length) {
+    const pts = thruGroups.map(([,g]) => ({ l:g.label, v:g.sessions.reduce((a,x)=>a+x.total,0) }));
+    const chart = svgBarChart(pts,'var(--accent)',560,130,36,v=>v.toLocaleString());
+    const peak = Math.max(...pts.map(p=>p.v));
+    const avgV = Math.round(avg(pts.map(p=>p.v)));
+    document.getElementById('ov-throughput').innerHTML = (chart||'')
+      + `<div style="font-size:11px;color:var(--mid);margin-top:6px;">Peak: <strong style="color:var(--off-w);">${peak.toLocaleString()}</strong> · Avg: <strong style="color:var(--off-w);">${avgV.toLocaleString()}</strong> per ${thruPeriod}</div>`;
+  } else {
+    document.getElementById('ov-throughput').innerHTML = '<div class="empty">No data yet.</div>';
+  }
+}
+
+// ══ TESTERS ══════════════════════════════════════════════════════════════════
+function renderTesters() {
+  const compF = document.getElementById('t-comp').value;
+  const sess  = filter({ comp: compF || undefined });
+
+  const byT = {};
+  sess.forEach(s => {
+    if (!byT[s.tester]) byT[s.tester] = { sessions: 0, total: 0, failed: 0, uph: [], rate: [], avgGap: [], fastMs: [], slowMs: [] };
+    const d = byT[s.tester];
+    d.sessions++; d.total += s.total; d.failed += s.failed;
+    if (s.uph)      d.uph.push(s.uph);
+    if (s.rate)     d.rate.push(s.rate);
+    if (s.avgGapMs) d.avgGap.push(s.avgGapMs);
+    if (s.fastMs)   d.fastMs.push(s.fastMs);
+    if (s.slowMs)   d.slowMs.push(s.slowMs);
+  });
+
+  const rows = Object.entries(byT).map(([tester, d]) => ({
+    tester,
+    sessions: d.sessions,
+    total:    d.total,
+    failed:   d.failed,
+    passRate: Math.round(avg(d.rate)),
+    avgUph:   d.uph.length ? Math.round(avg(d.uph)) : null,
+    avgTime:  d.avgGap.length ? Math.round(avg(d.avgGap)) : null,
+    fastest:  d.fastMs.length ? Math.round(Math.min(...d.fastMs)) : null,
+  })).sort((a, b) => (b.avgUph || 0) - (a.avgUph || 0));
+
+  const best = rows[0];
+  document.getElementById('t-table').innerHTML = !rows.length ? '<tr><td class="empty" colspan="8">No data.</td></tr>' :
+    `<thead><tr><th>Tester</th><th>Sessions</th><th>Total units</th><th>Failed</th><th>Pass rate</th><th>Avg units/hr</th><th>Avg time/unit</th><th>Fastest unit</th></tr></thead>
+    <tbody>${rows.map((r, i) => `<tr style="cursor:pointer;" onclick="openTesterDetail('${escH(r.tester)}')">
+      <td class="bold">${escH(r.tester)}</td>
+      <td class="mono dim">${r.sessions}</td>
+      <td class="mono">${r.total.toLocaleString()}</td>
+      <td class="mono ${r.failed > 0 ? 'red' : 'dim'}">${r.failed}</td>
+      <td class="mono bold" style="color:${r.passRate >= 90 ? 'var(--pass)' : r.passRate >= 75 ? 'var(--accent)' : 'var(--fail)'};">${r.passRate}%</td>
+      <td class="mono yellow bold">${r.avgUph || '—'}</td>
+      <td class="mono">${fmtMs(r.avgTime)}</td>
+      <td class="mono green">${fmtMs(r.fastest)}</td>
+    </tr>`).join('')}</tbody>`;
+
+  const maxUph  = Math.max(...rows.map(r => r.avgUph || 0), 1);
+  const maxRate = 100;
+  document.getElementById('t-speed-bars').innerHTML = rows.filter(r => r.avgUph).map(r => barRow(r.tester, r.avgUph, maxUph, 'var(--accent)', '/hr')).join('') || '<div class="empty">No speed data.</div>';
+  document.getElementById('t-pass-bars').innerHTML  = rows.map(r => barRow(r.tester, r.passRate, maxRate, r.passRate >= 90 ? 'var(--pass)' : r.passRate >= 75 ? 'var(--accent)' : 'var(--fail)', '%')).join('');
+
+  // ── Speed trend per tester ────────────────────────────────────────────────
+  const trendPeriod = document.getElementById('t-trend-period')?.value || 'session';
+  const tColors = ['var(--accent)','var(--pass)','#6494e8','#e08030','#a090e8','#e06080'];
+  const testerList = uniq(sess.map(s=>s.tester));
+
+  let trendLines = '';
+  let trendLegend = '';
+  let trendMinV = Infinity, trendMaxV = 0;
+  const allTrendPts = [];
+
+  testerList.forEach((t, ti) => {
+    const tSess = sess.filter(s=>s.tester===t&&s.uph&&s.dateRaw).sort((a,b)=>new Date(a.dateRaw)-new Date(b.dateRaw));
+    if (!tSess.length) return;
+    let pts;
+    if (trendPeriod === 'session') {
+      pts = tSess.map(s=>({ l:s.date, v:s.uph }));
+    } else {
+      const groups = {};
+      tSess.forEach(s => {
+        const d = new Date(s.dateRaw);
+        let key, label;
+        if (trendPeriod === 'week') {
+          const mon = new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+          key=mon.toISOString().slice(0,10); label=mon.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+        } else {
+          key=d.toISOString().slice(0,7); label=d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'});
+        }
+        if (!groups[key]) groups[key]={label,uphs:[]};
+        groups[key].uphs.push(s.uph);
+      });
+      pts = Object.entries(groups).sort((a,b)=>a[0]<b[0]?-1:1).map(([,g])=>({ l:g.label, v:Math.round(avg(g.uphs)) }));
+    }
+    if (pts.length < 2) return;
+    allTrendPts.push(...pts);
+    pts.forEach(p=>{ if(p.v<trendMinV) trendMinV=p.v; if(p.v>trendMaxV) trendMaxV=p.v; });
+    testerList.__pts = testerList.__pts || {};
+    testerList.__pts[t] = { pts, color:tColors[ti%tColors.length] };
+  });
+
+  if (allTrendPts.length >= 2) {
+    const W=560,H=140,pad=40;
+    const minV = Math.max(0,trendMinV-5), maxV = trendMaxV+5;
+    const range = maxV-minV||1;
+    // Get all unique x labels
+    const allLabels = [...new Set(allTrendPts.map(p=>p.l))].sort();
+    const xS = (W-pad*2)/Math.max(allLabels.length-1,1);
+    const yS = (H-24)/range;
+    const grids = Array.from({length:4},(_,i)=>{
+      const v=minV+(range/4)*i; const y=H-12-(v-minV)*yS;
+      return `<line x1="${pad}" y1="${y}" x2="${W-10}" y2="${y}" stroke="var(--border)" stroke-width="0.5"/><text x="${pad-4}" y="${y+3}" text-anchor="end" font-size="8" fill="var(--dim)">${Math.round(v)}</text>`;
+    }).join('');
+    const labelStep = Math.max(1,Math.ceil(allLabels.length/7));
+    const xLabels = allLabels.filter((_,i)=>i%labelStep===0||i===allLabels.length-1).map((l,_,arr)=>{
+      const i=allLabels.indexOf(l); return `<text x="${pad+i*xS}" y="${H+4}" text-anchor="middle" font-size="9" fill="var(--mid)">${l}</text>`;
+    }).join('');
+
+    Object.entries(testerList.__pts||{}).forEach(([t,{pts,color}])=>{
+      const coords = pts.map(p=>({ x:pad+allLabels.indexOf(p.l)*xS, y:H-12-(p.v-minV)*yS, v:p.v, l:p.l }));
+      const area = `${coords[0].x},${H-12} `+coords.map(c=>`${c.x},${c.y}`).join(' ')+` ${coords[coords.length-1].x},${H-12}`;
+      trendLines += `<polygon points="${area}" fill="${color}" fill-opacity="0.06"/>`;
+      trendLines += `<polyline points="${coords.map(c=>`${c.x},${c.y}`).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
+      trendLines += coords.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="4" fill="${color}" stroke="var(--dark)" stroke-width="1.5"><title>${escH(t)} · ${c.l}: ${c.v}/hr</title></circle>`).join('');
+      trendLegend += `<span style="color:${color};font-size:11px;">&#x25CF; ${escH(t)}</span> &nbsp; `;
+    });
+    delete testerList.__pts;
+
+    document.getElementById('t-speed-trend').innerHTML =
+      `<div style="margin-bottom:8px;">${trendLegend}</div>
+       <svg viewBox="0 0 ${W} ${H+16}" style="width:100%;overflow:visible;">${grids}${trendLines}${xLabels}</svg>`;
+  } else {
+    document.getElementById('t-speed-trend').innerHTML = '<div class="empty">Need at least 2 data points per tester to show trend.</div>';
+  }
+
+  // ── Cross-tester consistency ──────────────────────────────────────────────
+  // For each component inspected by 2+ testers — compare their pass rates
+  const compTesters = {};
+  sess.forEach(s => {
+    s.logs.forEach(l => {
+      const k = l.compCode;
+      if (!compTesters[k]) compTesters[k] = { name:l.compName, byT:{} };
+      if (!compTesters[k].byT[s.tester]) compTesters[k].byT[s.tester] = { total:0, failed:0 };
+      compTesters[k].byT[s.tester].total++;
+      if (l.result==='Fail') compTesters[k].byT[s.tester].failed++;
+    });
+  });
+  const consistRows = Object.entries(compTesters)
+    .map(([code,d]) => {
+      const tEntries = Object.entries(d.byT).filter(([,v])=>v.total>=5);
+      if (tEntries.length < 2) return null;
+      const rates = tEntries.map(([t,v])=>({ t, rate:Math.round((v.total-v.failed)/v.total*100), total:v.total }));
+      const rateVals = rates.map(r=>r.rate);
+      const spread = Math.max(...rateVals) - Math.min(...rateVals);
+      return { code, name:d.name, rates, spread };
+    })
+    .filter(Boolean)
+    .sort((a,b)=>b.spread-a.spread);
+
+  document.getElementById('t-consistency').innerHTML = !consistRows.length
+    ? '<div class="empty">Need 2+ testers each with 5+ units on the same component.</div>'
+    : consistRows.map(r=>`
+      <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">[${escH(r.code)}] ${escH(r.name)} <span style="font-weight:400;font-size:11px;color:${r.spread<=3?'var(--pass)':r.spread<=8?'var(--accent)':'var(--fail)'};">${r.spread<=3?'✓ Consistent':'⚠ '+r.spread+'% spread'}</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${r.rates.map(t=>`<div style="background:var(--dark3);border:1px solid var(--dark4);border-radius:5px;padding:6px 12px;font-size:12px;">
+            <strong style="color:${t.rate>=90?'var(--pass)':t.rate>=75?'var(--accent)':'var(--fail)'};">${t.rate}%</strong>
+            <span style="color:var(--mid);"> ${escH(t.t)} · ${t.total} units</span>
+          </div>`).join('')}
+        </div>
+      </div>`).join('');
+}
+
+// ══ COMPONENTS ═══════════════════════════════════════════════════════════════
+function renderComponents() {
+  const testerF = document.getElementById('c-tester').value;
+  const sess    = filter({ tester: testerF || undefined });
+
+  // Aggregate per component across all logs
+  const byC = {};
+  sess.forEach(s => {
+    s.logs.forEach(l => {
+      if (!byC[l.compCode]) byC[l.compCode] = { name: l.compName, total: 0, failed: 0, gaps: [] };
+      const d = byC[l.compCode];
+      d.total++;
+      if (l.result === 'Fail') d.failed++;
+      if (l.gapMs) d.gaps.push(l.gapMs);
+    });
+  });
+
+  const rows = Object.entries(byC).map(([code, d]) => ({
+    code, name: d.name, total: d.total, failed: d.failed,
+    rate: Math.round((d.total - d.failed) / d.total * 100),
+    ...(() => { const gs = gapStats(d.gaps); return gs ? { avgMs: gs.mean, uph: gs.uph } : { avgMs: null, uph: null }; })(),
+  })).sort((a, b) => b.total - a.total);
+
+  document.getElementById('c-table').innerHTML = !rows.length ? '<tr><td class="empty" colspan="7">No data.</td></tr>' :
+    `<thead><tr><th>Code</th><th>Name</th><th>Total</th><th>Failed</th><th>Pass rate</th><th>Avg time/unit</th><th>Units/hr</th></tr></thead>
+    <tbody>${rows.map(r => `<tr>
+      <td class="mono dim">${escH(r.code)}</td>
+      <td class="bold">${escH(r.name)}</td>
+      <td class="mono">${r.total.toLocaleString()}</td>
+      <td class="mono ${r.failed > 0 ? 'red' : 'dim'}">${r.failed}</td>
+      <td class="mono bold" style="color:${r.rate >= 90 ? 'var(--pass)' : r.rate >= 75 ? 'var(--accent)' : 'var(--fail)'};">${r.rate}%</td>
+      <td class="mono">${fmtMs(r.avgMs)}</td>
+      <td class="mono yellow">${r.uph || '—'}</td>
+    </tr>`).join('')}</tbody>`;
+
+  const maxRate = 100;
+  document.getElementById('c-bars').innerHTML = rows.map(r => barRow('[' + r.code + '] ' + r.name, r.rate, maxRate, r.rate >= 90 ? 'var(--pass)' : r.rate >= 75 ? 'var(--accent)' : 'var(--fail)', '%')).join('') || '<div class="empty">No data.</div>';
+
+  // ── Avg inspection time trend per component ───────────────────────────────
+  const cTrendPeriod = document.getElementById('c-trend-period')?.value || 'day';
+  const cTrendColors = ['var(--accent)','var(--pass)','#6494e8','#e08030','#a090e8','#e06080'];
+  const compDateMap2 = {};
+  sess.forEach(s => {
+    if (!s.dateRaw) return;
+    const d = new Date(s.dateRaw);
+    let key, label;
+    if (cTrendPeriod === 'day') {
+      key=d.toISOString().slice(0,10); label=d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    } else if (cTrendPeriod === 'week') {
+      const mon=new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+      key=mon.toISOString().slice(0,10); label=mon.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+    } else {
+      key=d.toISOString().slice(0,7); label=d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'});
+    }
+    s.logs.forEach(l => {
+      if (!l.gapMs) return;
+      if (!compDateMap2[l.compCode]) compDateMap2[l.compCode]={name:l.compName,byKey:{}};
+      if (!compDateMap2[l.compCode].byKey[key]) compDateMap2[l.compCode].byKey[key]={label,gaps:[]};
+      compDateMap2[l.compCode].byKey[key].gaps.push(l.gapMs);
+    });
+  });
+
+  const cTrendSeries = Object.entries(compDateMap2)
+    .map(([code,d]) => {
+      const pts = Object.entries(d.byKey).sort((a,b)=>a[0]<b[0]?-1:1)
+        .map(([,g]) => { const gs=gapStats(g.gaps,code); return gs?{l:g.label,v:gs.uph}:null; })
+        .filter(Boolean);
+      return pts.length >= 2 ? {code,name:d.name,pts} : null;
+    }).filter(Boolean).slice(0,6);
+
+  if (cTrendSeries.length) {
+    const allMs = cTrendSeries.flatMap(s=>s.pts.map(p=>p.v));
+    const minV = Math.max(0,Math.min(...allMs)-5), maxV = Math.max(...allMs)+5;
+    const allLabels = [...new Set(cTrendSeries.flatMap(s=>s.pts.map(p=>p.l)))].sort();
+    const W=560,H=140,pad=40;
+    const xS=(W-pad*2)/Math.max(allLabels.length-1,1), yS=(H-24)/(maxV-minV||1);
+    const grids=Array.from({length:4},(_,i)=>{const v=minV+((maxV-minV)/4)*i;const y=H-12-(v-minV)*yS;return `<line x1="${pad}" y1="${y}" x2="${W-10}" y2="${y}" stroke="var(--border)" stroke-width="0.5"/><text x="${pad-4}" y="${y+3}" text-anchor="end" font-size="8" fill="var(--dim)">${Math.round(v)}</text>`;}).join('');
+    const labelStep=Math.max(1,Math.ceil(allLabels.length/7));
+    const xLabels=allLabels.filter((_,i)=>i%labelStep===0||i===allLabels.length-1).map((l,_,arr)=>{const i=allLabels.indexOf(l);return `<text x="${pad+i*xS}" y="${H+4}" text-anchor="middle" font-size="9" fill="var(--mid)">${l}</text>`;}).join('');
+    let lines='',legend='';
+    cTrendSeries.forEach((s,si)=>{
+      const col=cTrendColors[si%cTrendColors.length];
+      const coords=s.pts.map(p=>({x:pad+allLabels.indexOf(p.l)*xS,y:H-12-(p.v-minV)*yS,v:p.v,l:p.l}));
+      const area=`${coords[0].x},${H-12} `+coords.map(c=>`${c.x},${c.y}`).join(' ')+` ${coords[coords.length-1].x},${H-12}`;
+      lines+=`<polygon points="${area}" fill="${col}" fill-opacity="0.07"/>`;
+      lines+=`<polyline points="${coords.map(c=>`${c.x},${c.y}`).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`;
+      lines+=coords.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="4" fill="${col}" stroke="var(--dark)" stroke-width="1.5"><title>${escH(s.name)}: ${c.v}/hr</title></circle>`).join('');
+      legend+=`<span style="color:${col};font-size:11px;">&#x25CF; [${escH(s.code)}] ${escH(s.name)}</span> &nbsp; `;
+    });
+    document.getElementById('c-time-trend').innerHTML=`<div style="margin-bottom:8px;">${legend}</div><svg viewBox="0 0 ${W} ${H+16}" style="width:100%;overflow:visible;">${grids}${lines}${xLabels}</svg><div style="font-size:11px;color:var(--mid);margin-top:4px;">Higher = faster. Upward trend = getting more efficient on this component.</div>`;
+  } else {
+    document.getElementById('c-time-trend').innerHTML = '<div class="empty">Need at least 2 data points per component to show trend.</div>';
+  }
+
+  // ── Defect heatmap ────────────────────────────────────────────────────────
+  const heatData = {}; // heatData[compCode][defectReason] = count
+  const allDefects = new Set();
+  sess.forEach(s => s.logs.filter(l=>l.result==='Fail'&&l.failReason).forEach(l=>{
+    if (!heatData[l.compCode]) heatData[l.compCode] = { name:l.compName, defects:{} };
+    heatData[l.compCode].defects[l.failReason] = (heatData[l.compCode].defects[l.failReason]||0)+1;
+    allDefects.add(l.failReason);
+  }));
+  const heatComps   = Object.entries(heatData).filter(([,d])=>Object.keys(d.defects).length>0);
+  const heatDefects = [...allDefects].sort();
+
+  if (heatComps.length && heatDefects.length) {
+    const maxHeat = Math.max(...heatComps.flatMap(([,d])=>Object.values(d.defects)));
+    const hdrCells = `<th style="padding:6px 8px;font-size:10px;color:var(--mid);font-weight:700;text-align:left;white-space:nowrap;min-width:120px;">Component</th>` +
+      heatDefects.map(d=>`<th style="padding:6px 8px;font-size:9px;color:var(--mid);font-weight:600;text-align:center;white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis;" title="${escH(d)}">${escH(d.length>14?d.slice(0,12)+'…':d)}</th>`).join('');
+    const bodyRows = heatComps.map(([code,d])=>{
+      const cells = heatDefects.map(def=>{
+        const n=d.defects[def]||0;
+        const intensity=n?Math.round(n/maxHeat*100):0;
+        const bg=n?`rgba(196,53,53,${0.1+intensity/100*0.85})`:'transparent';
+        return `<td style="padding:6px 8px;text-align:center;background:${bg};font-size:11px;font-family:var(--mono);color:${n?'var(--off-w)':'var(--dim)'};" title="${escH(def)}: ${n}">${n||'·'}</td>`;
+      }).join('');
+      return `<tr><td style="padding:6px 8px;font-size:11px;font-weight:600;white-space:nowrap;">[${escH(code)}] ${escH(d.name)}</td>${cells}</tr>`;
+    }).join('');
+    document.getElementById('c-defect-heat').innerHTML = `<div style="overflow-x:auto;"><table style="border-collapse:collapse;width:100%;font-family:var(--sans);"><thead><tr>${hdrCells}</tr></thead><tbody>${bodyRows}</tbody></table></div><div style="font-size:11px;color:var(--mid);margin-top:6px;">Darker red = more occurrences.</div>`;
+  } else {
+    document.getElementById('c-defect-heat').innerHTML = '<div class="empty">No defect data yet.</div>';
+  }
+}
+
+// ══ DEFECTS ══════════════════════════════════════════════════════════════════
+function renderDefects() {
+  const compF   = document.getElementById('d-comp').value;
+  const testerF = document.getElementById('d-tester').value;
+  const sess    = filter({ comp: compF || undefined, tester: testerF || undefined });
+
+  const defects = {};
+  let totalUnits = 0;
+  sess.forEach(s => {
+    s.logs.forEach(l => {
+      if (compF && l.compCode !== compF) return;
+      totalUnits++;
+      if (l.result === 'Fail' && l.failReason) {
+        if (!defects[l.failReason]) defects[l.failReason] = { count: 0, comps: new Set(), testers: new Set() };
+        defects[l.failReason].count++;
+        defects[l.failReason].comps.add(l.compCode);
+        defects[l.failReason].testers.add(s.tester);
+      }
+    });
+  });
+
+  const rows     = Object.entries(defects).sort((a, b) => b[1].count - a[1].count);
+  const maxCount = rows[0]?.[1].count || 1;
+
+  document.getElementById('d-bars').innerHTML = !rows.length ? '<div class="empty">No defects recorded.</div>' :
+    rows.map(([r, d]) => barRow(r, d.count, maxCount, 'var(--fail)')).join('');
+
+  document.getElementById('d-table').innerHTML = !rows.length ? '' :
+    `<thead><tr><th>Defect reason</th><th>Count</th><th>% of units</th><th>Components affected</th><th>Testers reporting</th></tr></thead>
+    <tbody>${rows.map(([r, d]) => `<tr>
+      <td class="bold">${escH(r)}</td>
+      <td class="mono red bold">${d.count}</td>
+      <td class="mono">${totalUnits ? (d.count / totalUnits * 100).toFixed(1) + '%' : '—'}</td>
+      <td class="dim" style="font-size:11px;">${[...d.comps].join(', ')}</td>
+      <td class="dim" style="font-size:11px;">${[...d.testers].join(', ')}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+// ══ SESSIONS ══════════════════════════════════════════════════════════════════
+function renderSessions() {
+  const testerF = document.getElementById('s-tester').value;
+  const compF   = document.getElementById('s-comp').value;
+  const sess    = filter({ tester: testerF || undefined, comp: compF || undefined });
+
+  document.getElementById('s-table').innerHTML = !sess.length ? '<tr><td class="empty" colspan="8">No sessions.</td></tr>' :
+    `<thead><tr><th>Date</th><th>Tester</th><th>Components</th><th>Total</th><th>Passed</th><th>Failed</th><th>Pass rate</th><th>Units/hr</th></tr></thead>
+    <tbody>${sess.map(s => `<tr style="cursor:pointer;" onclick="openModal(${_sessions.indexOf(s)})">
+      <td class="mono dim">${escH(s.date)}</td>
+      <td class="bold">${escH(s.tester)}</td>
+      <td class="dim" style="font-size:11px;">${escH(s.comps.join(', '))}</td>
+      <td class="mono">${s.total}</td>
+      <td class="mono green">${s.passed}</td>
+      <td class="mono ${s.failed > 0 ? 'red' : 'dim'}">${s.failed}</td>
+      <td class="mono bold" style="color:${s.rate >= 90 ? 'var(--pass)' : s.rate >= 75 ? 'var(--accent)' : 'var(--fail)'};">${s.rate}%</td>
+      <td class="mono yellow">${s.uph || '—'}</td>
+    </tr>`).join('')}</tbody>`;
+}
+
+// ══ MODAL — SESSION DETAIL ════════════════════════════════════════════════════
+function openModal(idx) {
+  const s = _sessions[idx]; if (!s) return;
+  document.getElementById('modal-title').textContent = s.tester;
+  document.getElementById('modal-sub').textContent   = s.date + ' · ' + s.comps.join(', ') + ' · ' + s.total + ' units';
+
+  // Sparkline — outliers shown as grey striped bars, excluded from stats
+  const gapLogs   = s.logs.filter(l => l.gapMs);
+  const { valid: validGapVals, outliers: outlierVals } = cleanGaps(gapLogs.map(l => l.gapMs));
+  const outlierSet = new Set(outlierVals); // not perfectly unique but close enough for display
+  const avgGapVal  = validGapVals.length ? avg(validGapVals) : null;
+  const maxGap     = validGapVals.length ? Math.max(...validGapVals) : 1;
+  const spark      = gapLogs.map(l => {
+    const isOutlier = l.gapMs < GAP_FLOOR_MS || (avgGapVal && l.gapMs > avgGapVal * 4);
+    const h    = Math.round((Math.min(l.gapMs, maxGap * 1.2) / (maxGap * 1.2)) * 40) + 4;
+    const fast = !isOutlier && l.gapMs <= avgGapVal * 0.8;
+    const slow = !isOutlier && l.gapMs >= avgGapVal * 1.5;
+    const fail = l.result === 'Fail';
+    const col  = isOutlier ? 'var(--dark4)' : fail ? 'var(--fail)' : fast ? 'var(--pass)' : slow ? 'var(--accent)' : 'var(--dark3)';
+    const tip  = isOutlier
+      ? `Unit ${l.unitNum}: ${fmtMs(l.gapMs)} — EXCLUDED (below 45s floor or statistical outlier)`
+      : `Unit ${l.unitNum}: ${fmtMs(l.gapMs)}${l.result === 'Fail' ? ' · FAIL: ' + l.failReason : ''}`;
+    return `<div class="spark-b" style="height:${h}px;background:${col};opacity:${isOutlier?0.3:0.85};" title="${tip}"></div>`;
+  }).join('');
+
+  // Defect breakdown
+  const fCounts = {};
+  s.logs.filter(l => l.result === 'Fail').forEach(l => { fCounts[l.failReason] = (fCounts[l.failReason] || 0) + 1; });
+  const fEntries = Object.entries(fCounts).sort((a, b) => b[1] - a[1]);
+  const maxF     = fEntries[0]?.[1] || 1;
+
+  // Per-unit log table (last 20 or all if ≤30)
+  const showLogs = s.logs.slice(-30);
+
+  document.getElementById('modal-body').innerHTML = `
+    <div class="stat-row" style="margin-bottom:16px;">
+      ${[
+        ['Total', s.total, ''],
+        ['Passed', s.passed, 'var(--pass)'],
+        ['Failed', s.failed, s.failed > 0 ? 'var(--fail)' : ''],
+        ['Pass rate', s.rate + '%', s.rate >= 90 ? 'var(--pass)' : s.rate >= 75 ? 'var(--accent)' : 'var(--fail)'],
+        ['Units/hr', s.uph || '—', 'var(--accent)'],
+        ['Avg time', fmtMs(s.avgGapMs), ''],
+        ['Excl. outliers', s.excludedGaps || 0, s.excludedGaps > 0 ? 'var(--accent)' : ''],
+        ['Fastest', fmtMs(s.fastMs), 'var(--pass)'],
+        ['Slowest', fmtMs(s.slowMs), ''],
+      ].map(([l, v, c]) => `<div class="stat" style="min-width:80px;padding:10px 12px;">
+        <div class="stat-val" style="font-size:18px;color:${c || 'var(--off-w)'};">${v}</div>
+        <div class="stat-label">${l}</div>
+      </div>`).join('')}
+    </div>
+
+    ${gapLogs.length > 1 ? `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Cycle time per unit <span style="font-weight:400;font-size:10px;text-transform:none;">hover for details · <span style="color:var(--pass);">■</span> fast &nbsp;<span style="color:var(--dark3);">■</span> normal &nbsp;<span style="color:var(--accent);">■</span> slow &nbsp;<span style="color:var(--fail);">■</span> fail &nbsp;<span style="color:var(--dark4);opacity:.4;">■</span> excluded (outlier)</span></div>
+      <div class="spark">${spark}</div>
+    </div>` : ''}
+
+    ${fEntries.length ? `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Defects</div>
+      ${fEntries.map(([r, n]) => barRow(r, n, maxF, 'var(--fail)')).join('')}
+    </div>` : ''}
+
+    <div class="card">
+      <div class="card-title">Last ${showLogs.length} units logged</div>
+      <div class="tbl-wrap" style="max-height:200px;overflow-y:auto;">
+        <table>
+          <thead><tr><th>#</th><th>Time</th><th>Component</th><th>Result</th><th>Reason</th><th>Gap</th></tr></thead>
+          <tbody>${showLogs.map(l => `<tr>
+            <td class="mono dim">${l.unitNum}</td>
+            <td class="mono dim">${l.localTime}</td>
+            <td class="dim" style="font-size:11px;">${escH(l.compCode)}</td>
+            <td class="bold" style="color:${l.result === 'Fail' ? 'var(--fail)' : 'var(--pass)'};">${l.result}</td>
+            <td class="dim" style="font-size:11px;">${l.failReason ? escH(l.failReason) : '—'}</td>
+            <td class="mono">${fmtMs(l.gapMs)}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+
+  document.getElementById('modal-bg').classList.remove('hidden');
+}
+
+function openTesterDetail(tester) {
+  // Find sessions for this tester and open first
+  const idx = _sessions.findIndex(s => s.tester === tester);
+  if (idx >= 0) openModal(idx);
+}
+
+// ══ PERFORMANCE ══════════════════════════════════════════════════════════════
+// ── Flexible date parser — handles dd/mm/yy, dd.mm.yyyy, dd-mm-yy, dd/Jul/2026 ──
+const PL_MONTHS = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12,
+                    tammi:1,helmi:2,maalis:3,huhti:4,touko:5,kesä:6,heinä:7,elo:8,syys:9,loka:10,marras:11,joulu:12,
+                    kesa:6, heina:7 };
+
+function plParseFlexDate(raw) {
+  // Returns ISO yyyy-mm-dd, or '' if unparseable
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (!s) return '';
+  // Already ISO?
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  // Split on / . - or space
+  const parts = s.split(/[\/.\-\s]+/).filter(Boolean);
+  if (parts.length < 3) return '';
+  let [d, m, y] = parts;
+  // Month may be a name (Jul, July, heinäkuu…) — keep Finnish vowels
+  if (isNaN(parseInt(m))) {
+    const key = m.toLowerCase().replace(/[^a-zäö]/g,'').slice(0,6);
+    if (!key) return '';
+    const found = Object.keys(PL_MONTHS).find(k => key.startsWith(k) || k.startsWith(key));
+    if (!found) return '';
+    m = PL_MONTHS[found];
+  }
+  d = parseInt(d); m = parseInt(m); y = parseInt(y);
+  if (isNaN(d) || isNaN(m) || isNaN(y)) return '';
+  if (y < 100) y += 2000;                  // 26 → 2026
+  if (d > 31 || m > 12 || d < 1 || m < 1) return '';
+  const dt = new Date(y, m-1, d);
+  if (isNaN(dt.getTime())) return '';
+  const pad = n => String(n).padStart(2,'0');
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+function plFmtDate(iso) {
+  // Display as dd.mm.yyyy (Finnish convention)
+  if (!iso) return '';
+  const dt = new Date(iso);
+  if (isNaN(dt.getTime())) return '';
+  const pad = n => String(n).padStart(2,'0');
+  return `${pad(dt.getDate())}.${pad(dt.getMonth()+1)}.${dt.getFullYear()}`;
+}
+
+// ══ OUTPUT TAB ═══════════════════════════════════════════════════════════════
+// Simple factual record: day, person, component, units inspected.
+let _outSort = { key:'date', dir:-1 };   // dir: 1 = ascending, -1 = descending
+
+function outSort(key) {
+  if (_outSort.key === key) _outSort.dir *= -1;
+  else _outSort = { key, dir: (key==='date' ? -1 : 1) };
+  renderPerformance();
+}
+
+function renderPerformance() {
+  const view  = document.getElementById('out-view').value;
+  const whoF  = document.getElementById('out-who').value;
+  const compF = document.getElementById('out-comp').value;
+
+  let sess = _sessions.slice();
+  if (whoF)  sess = sess.filter(s => s.tester === whoF);
+  if (compF) sess = sess.filter(s => s.comps.includes(compF));
+
+  // ── Totals ────────────────────────────────────────────────────────────────
+  const tUnits = sess.reduce((a,s)=>a+s.total,0);
+  const tFail  = sess.reduce((a,s)=>a+s.failed,0);
+  const tDays  = new Set(sess.map(s=>s.dateRaw||s.date).filter(Boolean)).size;
+  const tWho   = new Set(sess.map(s=>s.tester)).size;
+  document.getElementById('out-totals').innerHTML = !sess.length
+    ? '<div class="empty">No sessions match.</div>'
+    : '<div class="stat-row">' + [
+        ['Units inspected', tUnits.toLocaleString(), ''],
+        ['Failed',          tFail.toLocaleString(),  tFail?'var(--fail)':'var(--mid)'],
+        ['Days',            tDays,                   ''],
+        ['People',          tWho,                    ''],
+      ].map(([l,v,c])=>'<div class="stat"><div class="stat-val" style="font-size:24px;color:'+(c||'var(--off-w)')+';">'+v+'</div><div class="stat-label">'+l+'</div></div>').join('') + '</div>';
+
+  // ── Build rows for the chosen view ────────────────────────────────────────
+  // Every view produces: { date, who, comp, units, failed, sessions }
+  const bucket = {};
+  const add = (key, seed, units, failed) => {
+    if (!bucket[key]) bucket[key] = Object.assign({ units:0, failed:0, sessions:0 }, seed);
+    bucket[key].units  += units;
+    bucket[key].failed += failed;
+    bucket[key].sessions++;
+  };
+
+  if (view === 'date') {
+    // One row per person per day
+    sess.forEach(s => add(
+      (s.dateRaw||s.date) + '|' + s.tester,
+      { date:s.dateRaw||s.date, who:s.tester, comp:s.comps.join(', ') },
+      s.total, s.failed));
+  } else if (view === 'tester') {
+    // One row per person
+    sess.forEach(s => add(s.tester,
+      { date:null, who:s.tester, comp:null, days:new Set() },
+      s.total, s.failed));
+    sess.forEach(s => bucket[s.tester].days.add(s.dateRaw||s.date));
+  } else {
+    // One row per component — count only that component's units
+    sess.forEach(s => {
+      const byComp = {};
+      s.logs.forEach(l => {
+        if (compF && l.compCode !== compF) return;
+        if (!byComp[l.compCode]) byComp[l.compCode] = { name:l.compName, units:0, failed:0 };
+        byComp[l.compCode].units++;
+        if (l.result === 'Fail') byComp[l.compCode].failed++;
+      });
+      Object.entries(byComp).forEach(([code,d]) => add(code,
+        { date:null, who:null, comp:'['+code+'] '+d.name, people:new Set() },
+        d.units, d.failed));
+      Object.keys(byComp).forEach(code => bucket[code].people.add(s.tester));
+    });
+  }
+
+  let rows = Object.values(bucket).map(r => Object.assign(r, {
+    rate: r.units ? Math.round((r.units-r.failed)/r.units*100) : null
+  }));
+
+  // ── Sort ──────────────────────────────────────────────────────────────────
+  const sk = _outSort.key, dir = _outSort.dir;
+  rows.sort((a,b) => {
+    let x = a[sk], y = b[sk];
+    if (x == null) x = ''; if (y == null) y = '';
+    if (typeof x === 'number' && typeof y === 'number') return (x-y)*dir;
+    return String(x).localeCompare(String(y)) * dir;
+  });
+
+  // ── Columns per view ──────────────────────────────────────────────────────
+  const arrow = k => _outSort.key===k ? (_outSort.dir===1?' ▲':' ▼') : '';
+  const th = (k,label,extra) => '<th style="cursor:pointer;user-select:none;'+(extra||'')+'" onclick="outSort(\''+k+'\')">'+label+arrow(k)+'</th>';
+
+  let head, body, title;
+  if (view === 'date') {
+    title = 'Output by day';
+    head = '<tr>' + th('date','Day') + th('who','Person') + th('comp','Components')
+         + th('units','Units','text-align:right;') + th('failed','Failed','text-align:right;')
+         + th('rate','Pass rate','text-align:right;') + '</tr>';
+    body = rows.map(r => '<tr>'
+      + '<td class="mono dim">' + escH(plFmtDate(r.date) || r.date || '—') + '</td>'
+      + '<td class="bold">' + escH(r.who) + '</td>'
+      + '<td class="dim" style="font-size:11px;">' + escH(r.comp||'—') + '</td>'
+      + '<td class="mono" style="text-align:right;font-weight:700;">' + r.units.toLocaleString() + '</td>'
+      + '<td class="mono ' + (r.failed?'red':'dim') + '" style="text-align:right;">' + r.failed + '</td>'
+      + '<td class="mono" style="text-align:right;color:' + rateCol(r.rate) + ';">' + (r.rate!=null?r.rate+'%':'—') + '</td>'
+      + '</tr>').join('');
+  } else if (view === 'tester') {
+    title = 'Output by person';
+    head = '<tr>' + th('who','Person') + th('days','Days worked','text-align:right;')
+         + th('sessions','Sessions','text-align:right;') + th('units','Units','text-align:right;')
+         + th('failed','Failed','text-align:right;') + th('rate','Pass rate','text-align:right;') + '</tr>';
+    body = rows.map(r => '<tr>'
+      + '<td class="bold">' + escH(r.who) + '</td>'
+      + '<td class="mono" style="text-align:right;">' + (r.days ? r.days.size : '—') + '</td>'
+      + '<td class="mono dim" style="text-align:right;">' + r.sessions + '</td>'
+      + '<td class="mono" style="text-align:right;font-weight:700;">' + r.units.toLocaleString() + '</td>'
+      + '<td class="mono ' + (r.failed?'red':'dim') + '" style="text-align:right;">' + r.failed + '</td>'
+      + '<td class="mono" style="text-align:right;color:' + rateCol(r.rate) + ';">' + (r.rate!=null?r.rate+'%':'—') + '</td>'
+      + '</tr>').join('');
+  } else {
+    title = 'Output by component';
+    head = '<tr>' + th('comp','Component') + th('people','People','text-align:right;')
+         + th('units','Units','text-align:right;') + th('failed','Failed','text-align:right;')
+         + th('rate','Pass rate','text-align:right;') + '</tr>';
+    body = rows.map(r => '<tr>'
+      + '<td class="bold" style="font-size:12px;">' + escH(r.comp) + '</td>'
+      + '<td class="mono dim" style="text-align:right;">' + (r.people ? r.people.size : '—') + '</td>'
+      + '<td class="mono" style="text-align:right;font-weight:700;">' + r.units.toLocaleString() + '</td>'
+      + '<td class="mono ' + (r.failed?'red':'dim') + '" style="text-align:right;">' + r.failed + '</td>'
+      + '<td class="mono" style="text-align:right;color:' + rateCol(r.rate) + ';">' + (r.rate!=null?r.rate+'%':'—') + '</td>'
+      + '</tr>').join('');
+  }
+
+  document.getElementById('out-title').textContent = title;
+  document.getElementById('out-table').innerHTML = !rows.length
+    ? '<tbody><tr><td class="empty" style="padding:20px;">No data for this filter.</td></tr></tbody>'
+    : '<thead>' + head + '</thead><tbody>' + body + '</tbody>';
+
+  // ── Component difficulty ──────────────────────────────────────────────────
+  const byC = {};
+  sess.forEach(s => s.logs.forEach(l => {
+    if (!byC[l.compCode]) byC[l.compCode]={ name:l.compName, total:0, failed:0 };
+    byC[l.compCode].total++;
+    if (l.result==='Fail') byC[l.compCode].failed++;
+  }));
+  const compRows = Object.entries(byC)
+    .map(([code,d])=>({ code, name:d.name, total:d.total, failed:d.failed,
+      passRate:Math.round((d.total-d.failed)/d.total*100) }))
+    .filter(r=>r.total>=3)
+    .sort((a,b)=>a.passRate-b.passRate);
+  const maxFail = Math.max(...compRows.map(r=>100-r.passRate),1);
+  document.getElementById('pf-comp-diff').innerHTML = !compRows.length
+    ? '<div class="empty" style="padding:20px;">No component data yet (minimum 3 units per component).</div>'
+    : compRows.map(r=>'<div class="bar-row">'
+        + '<div class="bar-lbl" title="'+escH(r.code+' '+r.name)+'">['+escH(r.code)+'] '+escH(r.name)+'</div>'
+        + '<div class="bar-track"><div class="bar-fill" style="width:'+Math.round((100-r.passRate)/maxFail*100)+'%;background:'+rateCol(r.passRate)+';"></div></div>'
+        + '<div class="bar-val" style="min-width:140px;text-align:right;color:'+rateCol(r.passRate)+';">'+r.passRate+'% · '+r.failed+'/'+r.total+' fail</div>'
+        + '</div>').join('');
+}
+
+function rateCol(rate) {
+  if (rate == null) return 'var(--mid)';
+  return rate>=95 ? 'var(--pass)' : rate>=85 ? 'var(--accent)' : 'var(--fail)';
+}
+
+function closeModal() { document.getElementById('modal-bg').classList.add('hidden'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+// ══ PLANNER ══════════════════════════════════════════════════════════════════
+let _planRows    = [];  // { id, compCode, compName, qty, deadline, tester, po, received, targetDate, fallback }
+let _planNotes   = {};  // { testerName: 'edited instruction text' }  — blank = use generated
+let _availTesters = []; // who's in today
+
+// ── Shift / break config ──────────────────────────────────────────────────────
+const PL_SHIFTS = {
+  7: { start:7,  end:15, label:'7am – 3pm',  lunch:12 },
+  8: { start:8,  end:16, label:'8am – 4pm',  lunch:12 },
+  9: { start:9,  end:17, label:'9am – 5pm',  lunch:13 },
+};
+const PL_BREAKS = [
+  { hour:10, min:0, dur:10 },
+  { hour:14, min:0, dur:10 },
+];
+
+function plAvailableHrs(deadlineStr) {
+  const shiftKey = parseInt(document.getElementById('pl-shift')?.value||8);
+  const shift    = PL_SHIFTS[shiftKey]||PL_SHIFTS[8];
+  const now      = new Date();
+  const deadline = new Date(deadlineStr);
+  if (deadline<=now) return { availableHrs:0, deductedMin:0 };
+  const breaks = [...PL_BREAKS, { hour:shift.lunch, min:0, dur:40 }];
+  let availableMin=0, cursor=new Date(now), iters=0;
+  if (cursor.getHours()<shift.start) cursor.setHours(shift.start,0,0,0);
+  if (cursor.getHours()>=shift.end)  { cursor.setDate(cursor.getDate()+1); cursor.setHours(shift.start,0,0,0); }
+  while (cursor<deadline&&iters++<30) {
+    const shiftEnd=new Date(cursor); shiftEnd.setHours(shift.end,0,0,0);
+    const windowEnd=deadline<shiftEnd?deadline:shiftEnd;
+    let dayMin=Math.max(0,(windowEnd-cursor)/60000);
+    breaks.forEach(br=>{ const brStart=new Date(cursor); brStart.setHours(br.hour,br.min,0,0); const brEnd=new Date(brStart.getTime()+br.dur*60000); const oS=Math.max(cursor.getTime(),brStart.getTime()); const oE=Math.min(windowEnd.getTime(),brEnd.getTime()); if(oE>oS) dayMin-=(oE-oS)/60000; });
+    availableMin+=Math.max(0,dayMin);
+    cursor=new Date(cursor); cursor.setDate(cursor.getDate()+1); cursor.setHours(shift.start,0,0,0);
+  }
+  const rawMin=(deadline-now)/60000;
+  return { availableHrs:availableMin/60, deductedMin:Math.round(Math.max(0,rawMin-availableMin)) };
+}
+
+function plSetTodayDeadline(inputId) {
+  const shiftKey=parseInt(document.getElementById('pl-shift')?.value||8);
+  const shift=PL_SHIFTS[shiftKey]||PL_SHIFTS[8];
+  const d=new Date(); d.setHours(shift.end,0,0,0);
+  const pad=n=>String(n).padStart(2,'0');
+  document.getElementById(inputId).value=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function plBreakSummary() {
+  const k=parseInt(document.getElementById('pl-shift')?.value||8);
+  const sh=PL_SHIFTS[k]||PL_SHIFTS[8];
+  return `10am break (10 min) · Lunch ${sh.lunch}:00 (40 min) · 2pm break (10 min)`;
+}
+
+// ── Available testers ─────────────────────────────────────────────────────────
+function plAddAvailTester() {
+  const sel=document.getElementById('pl-avail-sel');
+  const t=sel.value; if(!t||_availTesters.includes(t)) return;
+  _availTesters.push(t); sel.value='';
+  plRenderTesterPills(); renderPlanner();
+}
+function plAddNewTester() {
+  const inp = document.getElementById('pl-avail-new');
+  const t = (inp.value||'').trim();
+  if (!t) { toast('Type a name first.'); return; }
+  if (_availTesters.some(x => x.toLowerCase() === t.toLowerCase())) { toast(t + ' is already in today\'s list.'); inp.value=''; return; }
+  _availTesters.push(t);
+  inp.value = '';
+  plRenderTesterPills(); renderPlanner();
+  toast(t + ' added — using team average speed until they have data');
+}
+
+function plRemoveAvailTester(t) {
+  _availTesters=_availTesters.filter(x=>x!==t);
+  plRenderTesterPills(); renderPlanner();
+}
+function plRenderTesterPills() {
+  document.getElementById('pl-avail-pills').innerHTML=_availTesters.length
+    ? _availTesters.map(t=>`<span style="display:inline-flex;align-items:center;gap:6px;background:var(--dark3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:600;">
+        ${escH(t)}
+        <button onclick="plRemoveAvailTester('${escH(t)}')" style="background:none;border:none;color:var(--mid);cursor:pointer;font-size:14px;line-height:1;padding:0;" onmouseover="this.style.color='var(--fail)';" onmouseout="this.style.color='var(--mid)';">×</button>
+      </span>`).join('')
+    : '<span style="font-size:11px;color:var(--dim);">No one added yet — pick from the dropdown above</span>';
+}
+
+// ── Speed lookup with fuzzy matching ─────────────────────────────────────────
+function plNormCode(code) { return String(code||'').replace(/[\[\]\s\-]/g,'').toLowerCase(); }
+function plMatchesComp(logCode, searchCode) {
+  if (logCode===searchCode) return true;
+  const a=plNormCode(logCode), b=plNormCode(searchCode);
+  if (a===b) return true;
+  if (a.length>=4&&b.length>=4&&(a.includes(b)||b.includes(a))) return true;
+  return false;
+}
+function plGetTesterSpeed(compCode, testerName) {
+  const gaps=[];
+  _sessions.forEach(s=>{
+    if (testerName&&s.tester!==testerName) return;
+    s.logs.forEach(l=>{ if(l.gapMs&&plMatchesComp(l.compCode,compCode)) gaps.push(l.gapMs); });
+  });
+  const gs=gapStats(gaps,compCode);
+  if (gs) return { ms:gs.mean, uph:gs.uph, source:testerName||'all', dataPoints:gs.count };
+  if (testerName) return plGetTesterSpeed(compCode,null);
+  const allGaps=[]; _sessions.forEach(s=>s.logs.forEach(l=>{if(l.gapMs)allGaps.push(l.gapMs);}));
+  const gs2=gapStats(allGaps,compCode);
+  return gs2?{ ms:gs2.mean, uph:gs2.uph, source:'team avg', dataPoints:gs2.count, isFallback:true }:null;
+}
+
+// 3 suggestions per component from available testers
+// Returns everyone available with their recorded rate for this component.
+// Ordered by recorded throughput purely so the estimate is predictable —
+// this is a scheduling aid, not a ranking of people.
+function plGetSuggestions(compCode) {
+  const pool = _availTesters.length ? _availTesters : uniq(_sessions.map(s=>s.tester));
+  if (!pool.length) return null;
+  const rows = pool.map(t => {
+    const spd = plGetTesterSpeed(compCode, t);
+    return { tester:t, spd, hasData: !!(spd && !spd.isFallback) };
+  }).filter(x => x.spd);
+  if (!rows.length) return null;
+  rows.sort((a,b) => {
+    if (a.hasData !== b.hasData) return a.hasData ? -1 : 1; // known rates first
+    return a.spd.ms - b.spd.ms;
+  });
+  return { options: rows, primary: rows[0] };
+}
+
+// ── Paste from IQC report ─────────────────────────────────────────────────────
+let _pasteRows=[], _pasteHeaders=[], _colAssign={};
+const COL_COLORS={
+  combined:{ bg:'rgba(74,111,165,.25)', border:'#4a6fa5', label:'Code + Name (one cell)' },
+  code:    { bg:'rgba(74,111,165,.25)', border:'#4a6fa5', label:'Product code' },
+  name:    { bg:'rgba(120,100,190,.22)',border:'#8a7ad0', label:'Product name' },
+  po:      { bg:'rgba(232,224,0,.18)',  border:'#c4bc00', label:'PO number' },
+  qty:     { bg:'rgba(138,90,90,.25)',  border:'#8a5a5a', label:'Quantity' },
+  received:{ bg:'rgba(90,138,90,.25)',  border:'#5a8a5a', label:'Date received' },
+};
+// Order the header click-cycle walks through
+const COL_CYCLE = ['combined','code','name','po','qty','received'];
+
+// Smart column detection — scans cell CONTENT, not just header names
+// This way it works even without a header row, or with non-English headers
+function plDetectCols(allRows) {
+  if (!allRows.length) return {};
+  const maxCols = Math.max(...allRows.map(r => r.length));
+  const colScores = { combined: {}, qty: {}, received: {}, po: {} };
+
+  // Score each column by how many rows match each pattern
+  for (let ci = 0; ci < maxCols; ci++) {
+    let combinedScore = 0, qtyScore = 0;
+    let recvScore = 0, poScore = 0;
+    allRows.forEach(r => {
+      const cell = (r[ci] || '').trim();
+      if (!cell) return;
+      // Combined: matches [xxx] anything OR starts with a part-code-like pattern
+      if (/^\[.+?\]/.test(cell)) combinedScore += 3; // strong signal
+      else if (/^[\w\-]{3,}[\s\-]\w/.test(cell) && isNaN(parseInt(cell))) combinedScore += 1;
+      // Qty: pure number, possibly with commas, between 1 and 999999
+      const n = parseInt(cell.replace(/[,\s]/g, ''));
+      if (!isNaN(n) && n >= 1 && n <= 999999 && /^[\d,\s]+$/.test(cell)) qtyScore += 2;
+      // Date received: parses as a flexible date AND looks date-shaped
+      if (/^\d{1,2}[\/.\-]\w{1,9}[\/.\-]\d{2,4}$/.test(cell) && plParseFlexDate(cell)) recvScore += 3;
+      // PO: reference-looking codes — has letters+digits or a PO prefix, but isn't a date
+      if (/^(po[\s\-#:]*)?[a-z]{0,4}[\-\/]?\d{4,10}$/i.test(cell) && !plParseFlexDate(cell)) poScore += 2;
+    });
+    colScores.combined[ci] = combinedScore;
+    colScores.qty[ci]      = qtyScore;
+    colScores.received     = colScores.received || {};
+    colScores.received[ci] = recvScore;
+    colScores.po           = colScores.po || {};
+    colScores.po[ci]       = poScore;
+  }
+
+  // Pick highest-scoring column for each type, no overlap
+  const bestCombined = Object.entries(colScores.combined).sort((a,b)=>b[1]-a[1])[0];
+  let   bestQty      = Object.entries(colScores.qty).sort((a,b)=>b[1]-a[1])[0];
+
+  const bestRecv = Object.entries(colScores.received||{}).sort((a,b)=>b[1]-a[1])[0];
+  const assign = {};
+  if (bestCombined && bestCombined[1] > 0) assign[parseInt(bestCombined[0])] = 'combined';
+  // Avoid assigning qty to same column as combined
+  if (bestQty && bestQty[1] > 0 && parseInt(bestQty[0]) !== parseInt(bestCombined?.[0])) {
+    assign[parseInt(bestQty[0])] = 'qty';
+  } else {
+    // Try second best qty
+    const alts = Object.entries(colScores.qty).sort((a,b)=>b[1]-a[1]).slice(1);
+    const alt = alts.find(([ci]) => parseInt(ci) !== parseInt(bestCombined?.[0]) && alts[0]?.[1] > 0);
+    if (alt) assign[parseInt(alt[0])] = 'qty';
+  }
+  // Date received — only if it scored and isn't already taken
+  if (bestRecv && bestRecv[1] > 0 && assign[parseInt(bestRecv[0])] === undefined) {
+    assign[parseInt(bestRecv[0])] = 'received';
+  }
+  // PO number — same rule
+  const bestPo = Object.entries(colScores.po||{}).sort((a,b)=>b[1]-a[1])[0];
+  if (bestPo && bestPo[1] > 0 && assign[parseInt(bestPo[0])] === undefined) {
+    assign[parseInt(bestPo[0])] = 'po';
+  }
+  return assign;
+}
+
+function plHandlePaste(e) {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text');
+  if (!text.trim()) return;
+
+  const lines = text.split('\n').map(l => l.trimEnd()).filter(Boolean);
+  if (!lines.length) return;
+
+  // Parse all rows as tab-separated
+  const allParsed = lines.map(l => l.split('\t'));
+
+  // Detect if first row is a header — check if it has the [xxx] pattern anywhere OR is all text
+  const firstRow = allParsed[0];
+  const firstHasCode = firstRow.some(c => /^\[.+?\]/.test(c.trim()));
+  const firstHasNumbers = firstRow.filter(c => /^[\d,\s]+$/.test(c.trim()) && c.trim().length > 0).length;
+  const firstAllText = firstRow.every(c => isNaN(parseFloat(c.trim())) || c.trim() === '');
+
+  if (!firstHasCode && firstAllText && firstHasNumbers === 0) {
+    // First row is likely a header — use it as headers, rest as data
+    _pasteHeaders = firstRow;
+    _pasteRows    = [..._pasteRows, ...allParsed.slice(1)];
+  } else {
+    // First row is data — no header or header wasn't selected
+    if (!_pasteHeaders.length) _pasteHeaders = firstRow.map((_,i) => 'Column '+(i+1));
+    _pasteRows = [..._pasteRows, ...allParsed];
+  }
+
+  // Auto-detect columns from data content (ignores headers)
+  const dataRows = _pasteRows.filter(r => r.some(c => c.trim()));
+  _colAssign = plDetectCols(dataRows);
+
+  document.getElementById('pl-paste-hint').style.display = 'none';
+  document.getElementById('pl-paste-panel').style.display = 'block';
+  plRenderPasteTable();
+}
+
+function plRenderPasteTable() {
+  plRenderFieldPicker();
+  const armHint = document.getElementById('pl-arm-hint');
+  if (armHint) armHint.innerHTML = _armedField
+    ? '<span style="color:' + COL_COLORS[_armedField].border + ';font-weight:600;">&#x2193; Now click the column that holds the ' + COL_COLORS[_armedField].label.toLowerCase() + '</span>'
+    : '<span style="color:var(--dim);">Pick a field above, or click an assigned column to clear it.</span>';
+  const maxCols = Math.max(_pasteHeaders.length, ..._pasteRows.map(r => r.length));
+  const preview = _pasteRows.slice(0, 8);
+  const more    = _pasteRows.length - preview.length;
+  const hasCombined = Object.values(_colAssign).includes('combined');
+  const hasQty      = Object.values(_colAssign).includes('qty');
+
+  const headerCells = Array.from({length: maxCols}, (_, i) => {
+    const assign = _colAssign[i];
+    const col    = assign ? COL_COLORS[assign] : null;
+    return `<th onclick="plToggleCol(${i})" style="padding:8px 12px;text-align:left;cursor:pointer;white-space:nowrap;background:${col?col.bg:'var(--dark3)'};border-bottom:2px solid ${col?col.border:'var(--border)'};border-right:1px solid var(--border);font-size:11px;font-weight:700;color:${col?'var(--off-w)':'var(--mid)'};user-select:none;" title="${_armedField?'Click to set as '+COL_COLORS[_armedField].label:(col?'Click to clear':'Pick a field above first')}">
+      ${escH(_pasteHeaders[i] || 'Col '+(i+1))}
+      ${col ? `<br><span style="font-size:9px;color:${col.border};text-transform:uppercase;">✓ ${col.label}</span>` : `<br><span style="font-size:9px;color:var(--dim);">click to assign</span>`}
+    </th>`;
+  }).join('');
+
+  const dataRows = preview.map((r, ri) => {
+    const cells = Array.from({length: maxCols}, (_, i) => {
+      const assign = _colAssign[i];
+      const col    = assign ? COL_COLORS[assign] : null;
+      const val    = r[i] || '';
+      return `<td style="padding:6px 12px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);font-family:var(--mono);font-size:11px;background:${col?col.bg:ri%2?'rgba(255,255,255,.01)':'transparent'};color:${col?'var(--off-w)':'var(--mid)'};white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;" title="${escH(val)}">${escH(val)||'<span style="opacity:.3;">—</span>'}</td>`;
+    }).join('');
+    return `<tr>${cells}</tr>`;
+  }).join('');
+
+  const moreRow = more > 0 ? `<tr><td colspan="${maxCols}" style="padding:8px;text-align:center;color:var(--mid);font-size:11px;">… and ${more} more row${more!==1?'s':''}</td></tr>` : '';
+  document.getElementById('pl-paste-table').innerHTML = `<thead><tr>${headerCells}</tr></thead><tbody>${dataRows}${moreRow}</tbody>`;
+
+  // Status + enable/disable import button
+  const statusEl  = document.getElementById('pl-detect-status');
+  const importBtn = document.getElementById('pl-import-btn');
+  const assignedTypes = Object.values(_colAssign);
+  const hasCode    = assignedTypes.includes('code');
+  const hasProduct = hasCombined || hasCode;
+  const colNum = t => { const k = Object.keys(_colAssign).find(x=>_colAssign[x]===t); return k===undefined?null:parseInt(k)+1; };
+  const chip = (t,label) => { const n = colNum(t); return n ? '<span style="color:'+COL_COLORS[t].border+';">col '+n+' = '+label+'</span>' : ''; };
+
+  if (hasProduct && hasQty) {
+    const parts = [
+      hasCombined ? chip('combined','code + name') : chip('code','product code'),
+      chip('name','product name'),
+      chip('po','PO number'),
+      chip('qty','quantity'),
+      chip('received','date received'),
+    ].filter(Boolean);
+    statusEl.innerHTML = '<span style="color:var(--pass);">✓ Ready:</span> ' + parts.join(' · ')
+      + ' <span style="color:var(--mid);font-size:11px;">— click any header to change it</span>';
+    importBtn.disabled = false; importBtn.style.opacity = '1';
+  } else {
+    const need = [];
+    if (!hasProduct) need.push('product code');
+    if (!hasQty)     need.push('quantity');
+    statusEl.innerHTML = '<span style="color:var(--accent);">⚠ Still need: <strong>' + need.join('</strong> and <strong>')
+      + '</strong></span> <span style="color:var(--mid);font-size:11px;">— click a column header to assign it</span>';
+    importBtn.disabled = true; importBtn.style.opacity = '0.4';
+  }
+  document.getElementById('pl-paste-count').textContent = `${_pasteRows.length} row${_pasteRows.length!==1?'s':''}`;
+}
+
+let _armedField = null;   // which field is waiting to be pointed at a column
+
+function plArmField(f) {
+  _armedField = (_armedField === f) ? null : f;
+  plRenderPasteTable();
+}
+
+function plRenderFieldPicker() {
+  const el = document.getElementById('pl-field-picker');
+  if (!el) return;
+  const fields = [
+    ['combined','Code + Name (one cell)'],
+    ['code','Product code'],
+    ['name','Product name'],
+    ['po','PO number'],
+    ['qty','Quantity'],
+    ['received','Date received'],
+  ];
+  el.innerHTML = fields.map(([k,label]) => {
+    const col   = COL_COLORS[k];
+    const armed = _armedField === k;
+    const at    = Object.keys(_colAssign).find(x => _colAssign[x] === k);
+    const done  = at !== undefined;
+    return '<button onclick="plArmField(\''+k+'\')" style="'
+      + 'padding:6px 11px;border-radius:5px;cursor:pointer;font-family:var(--sans);font-size:11px;font-weight:600;'
+      + 'background:' + (armed ? col.border : done ? col.bg : 'var(--dark2)') + ';'
+      + 'color:'      + (armed ? '#fff' : done ? col.border : 'var(--mid)') + ';'
+      + 'border:1px solid ' + (armed ? col.border : done ? col.border : 'var(--dark4)') + ';'
+      + (armed ? 'box-shadow:0 0 0 3px ' + col.bg + ';' : '')
+      + '">' + (done ? '&#x2713; ' : '') + label
+      + (done ? ' <span style="opacity:.7;font-weight:400;">col ' + (parseInt(at)+1) + '</span>' : '')
+      + '</button>';
+  }).join('');
+}
+
+function plToggleCol(i) {
+  // Click cycles: none → combined → qty → none (single assignment of each)
+  if (_armedField) {
+    // A field is armed — point it at this column
+    Object.keys(_colAssign).forEach(k => { if (_colAssign[k] === _armedField) delete _colAssign[k]; });
+    // combined and code/name are mutually exclusive ways of describing the product
+    if (_armedField === 'combined') {
+      Object.keys(_colAssign).forEach(k => { if (_colAssign[k]==='code'||_colAssign[k]==='name') delete _colAssign[k]; });
+    } else if (_armedField === 'code' || _armedField === 'name') {
+      Object.keys(_colAssign).forEach(k => { if (_colAssign[k]==='combined') delete _colAssign[k]; });
+    }
+    _colAssign[i] = _armedField;
+    _armedField = null;
+    plRenderPasteTable();
+    return;
+  }
+  // Nothing armed — clicking a column clears it
+  if (_colAssign[i] !== undefined) delete _colAssign[i];
+  plRenderPasteTable();
+}
+
+function plImportPaste() {
+  const findCol = t => parseInt(Object.keys(_colAssign).find(k=>_colAssign[k]===t) ?? 'x');
+  const combinedCol = findCol('combined');
+  const codeCol     = findCol('code');
+  const nameCol     = findCol('name');
+  const qtyCol      = findCol('qty');
+  const poCol       = findCol('po');
+  const recvCol     = findCol('received');
+  const deadline    = document.getElementById('pl-paste-deadline').value;
+  const haveProduct = !isNaN(combinedCol) || !isNaN(codeCol);
+  if (!haveProduct) { toast('Click the column holding the product code (or the combined code+name cell).'); return; }
+  if (isNaN(qtyCol)) { toast('Click the column holding the quantity.'); return; }
+  if (!deadline)     { toast('Set a deadline or press "Today EOD".'); return; }
+
+  let added = 0, skipped = 0; const skipLog = [];
+  _pasteRows.forEach((r, idx) => {
+    const cell = i => (r[i] !== undefined ? String(r[i]) : '').trim();
+    const rawQtyStr = cell(qtyCol);
+    const rawQty    = parseInt(rawQtyStr.replace(/[^0-9]/g, ''));
+
+    let compCode = '', compName = '';
+    if (!isNaN(codeCol)) {
+      // Separate columns explicitly assigned
+      compCode = cell(codeCol).replace(/^\[|\]$/g,'').trim();
+      compName = !isNaN(nameCol) ? cell(nameCol) : compCode;
+      if (!compName) compName = compCode;
+    } else {
+      // One combined cell — split code from name
+      const rawCombined = cell(combinedCol);
+      if (!rawCombined) { skipped++; skipLog.push('Row '+(idx+1)+': empty product'); return; }
+      const bm = rawCombined.match(/^\[(.+?)\]\s*(.*)/);
+      if (bm) {
+        compCode = bm[1].trim();
+        compName = bm[2].trim() || compCode;
+      } else {
+        const si = rawCombined.indexOf(' ');
+        compCode = si > 0 ? rawCombined.slice(0, si).trim() : rawCombined;
+        compName = si > 0 ? rawCombined.slice(si+1).trim() : rawCombined;
+      }
+    }
+    if (!compCode)               { skipped++; skipLog.push('Row '+(idx+1)+': empty product'); return; }
+    if (!rawQtyStr)              { skipped++; skipLog.push('Row '+(idx+1)+': empty qty'); return; }
+    if (isNaN(rawQty)||rawQty<1) { skipped++; skipLog.push('Row '+(idx+1)+': bad qty "'+rawQtyStr+'"'); return; }
+
+    const sugg   = plGetSuggestions(compCode);
+    const tester = sugg ? sugg.primary.tester : '';
+    const received = !isNaN(recvCol) ? plParseFlexDate(r[recvCol]) : '';
+    const po       = !isNaN(poCol)   ? (r[poCol]!==undefined?String(r[poCol]).trim():'') : '';
+    // Unique ID: use index-based to avoid Date.now() collision in tight loops
+    _planRows.push({ id: Date.now() * 100000 + _planRows.length, compCode, compName, qty: rawQty, deadline, tester, received, po });
+    added++;
+  });
+
+  if (!added) {
+    toast(skipped > 0 ? 'Nothing imported — '+skipLog.slice(0,2).join(' · ') : 'No valid rows found.');
+    return;
+  }
+  plClearPaste();
+  renderPlanner();
+  toast(added+' row'+(added!==1?'s':'')+' added ✓'+(skipped>0?' ('+skipped+' skipped)':''));
+}
+
+function plClearPaste() {
+  _pasteRows = []; _pasteHeaders = []; _colAssign = {}; _armedField = null;
+  document.getElementById('pl-paste-hint').style.display  = 'block';
+  document.getElementById('pl-paste-panel').style.display = 'none';
+  document.getElementById('pl-paste-table').innerHTML     = '';
+  document.getElementById('pl-paste-zone').style.borderColor = '';
+}
+
+// ── Planner rows ──────────────────────────────────────────────────────────────
+function plAddRow() {
+  const compCode=document.getElementById('pl-comp').value;
+  const isFb=document.getElementById('pl-new-fallback')?.checked;
+  const qty=parseInt(document.getElementById('pl-qty').value);
+  const deadline=document.getElementById('pl-deadline').value;
+  if(!compCode){toast('Select a component.');return;}
+  if(!isFb&&(!qty||qty<1)){toast('Enter a quantity, or tick "100% fallback".');return;}
+  if(!isFb&&!deadline){toast('Set a deadline or press Today EOD.');return;}
+  const opt=document.getElementById('pl-comp').selectedOptions[0];
+  const compName=opt?opt.textContent.replace(/^\[.*?\]\s*/,''):compCode;
+  const sugg=plGetSuggestions(compCode);
+  const tester=sugg?sugg.primary.tester:'';
+  _planRows.push({id:Date.now(),compCode,compName,qty:isFb?0:qty,deadline,tester:isFb?'':tester,fallback:!!isFb});
+  if(document.getElementById('pl-new-fallback')) document.getElementById('pl-new-fallback').checked=false;
+  document.getElementById('pl-qty').value='';
+  document.getElementById('pl-deadline').value='';
+  renderPlanner();
+}
+function plRemoveRow(id){_planRows=_planRows.filter(r=>r.id!==id);renderPlanner();}
+function plReassign(rowId,tester){const row=_planRows.find(r=>r.id===rowId);if(row){row.tester=tester;renderPlanner();}}
+function plSetPO(rowId,po){const row=_planRows.find(r=>r.id===rowId);if(row){row.po=po.trim();renderPlanner();}}
+function plSetTargetDate(rowId,date){const row=_planRows.find(r=>r.id===rowId);if(row){row.targetDate=date;}}
+function plSetFallback(rowId,on){
+  const row=_planRows.find(r=>r.id===rowId);
+  if(row){ row.fallback=!!on; renderPlanner(); }
+}
+function plSetNote(tester,txt){ _planNotes[tester]=txt; }
+
+// Builds the "when you've finished" sentence for one person.
+// No time estimates — just what to move onto.
+function plFallbackText(tester) {
+  const mine   = _planRows.filter(r => r.fallback && r.tester === tester);
+  const shared = _planRows.filter(r => r.fallback && !r.tester);
+  const list   = (mine.length ? mine : shared);
+  if (!list.length) return '';
+  const r = list[0];
+  return 'When you\'ve finished the above, inspect [' + r.compCode + '] ' + r.compName
+       + ' at 100% until the end of the shift.';
+}
+
+function plSetReceived(rowId,raw){const row=_planRows.find(r=>r.id===rowId);if(row){row.received=plParseFlexDate(raw);renderPlanner();}}
+
+// ── Team plan print — simple: product, qty, PO, target date. No breaks/est time. ──
+let _teamDeadline = '';
+function plTeamPrint(mode) {
+  if(!_planRows.length){toast('No products in the plan yet.');return;}
+
+  // Ask for overall team deadline via prompt-style inline (use existing value or today)
+  const showEst = document.getElementById('pl-show-est')?.checked !== false;
+  const overall = _teamDeadline || '';
+
+  const today = new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const fmtDate = d => {
+    if(!d) return '';
+    const dt = new Date(d);
+    return isNaN(dt.getTime()) ? '' : dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  };
+  const overallStr = fmtDate(overall);
+  const totalUnits = _planRows.filter(r=>!r.fallback).reduce((a,r)=>a+r.qty,0);
+
+  const targetOnly = _planRows.filter(r=>!r.fallback);
+  const fbRows     = _planRows.filter(r=>r.fallback);
+  const rowsHtml = targetOnly.map((row,i)=>{
+    const target = row.targetDate ? fmtDate(row.targetDate) : (overallStr || '—');
+    const isOverride = row.targetDate ? true : false;
+    return `<tr>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;font-size:13px;font-weight:600;text-align:center;">${i+1}</td>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;">
+        <div style="font-size:13px;font-weight:700;">[${row.compCode}]</div>
+        <div style="font-size:12px;color:#555;margin-top:2px;">${row.compName}</div>
+      </td>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;text-align:center;">
+        <div style="font-size:22px;font-weight:700;line-height:1;">${row.qty.toLocaleString()}</div>
+        <div style="font-size:10px;color:#888;margin-top:2px;">units</div>
+      </td>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;text-align:center;">${row.po?`<span style="display:inline-block;background:#fff8c4;border:1.5px solid #d4c200;border-radius:4px;padding:4px 10px;font-family:monospace;font-size:14px;font-weight:700;color:#5c5500;">${row.po}</span>`:'<span style="color:#ccc;">—</span>'}</td>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;text-align:center;font-size:12px;color:${row.received?'#111':'#bbb'};">${row.received?plFmtDate(row.received):'—'}</td>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;text-align:center;font-size:13px;font-weight:600;color:${isOverride?'#b8860b':'#111'};">${target}${isOverride?'<div style="font-size:9px;color:#b8860b;font-weight:400;">product-specific</div>':''}</td>
+      <td style="padding:12px 14px;border-bottom:1px solid #e5e5e5;width:120px;"></td>
+    </tr>`;
+  }).join('');
+
+  plOpenPrintWindow('Team Inspection Plan — ' + today, `
+    <div style="padding:40px;font-family:Arial,sans-serif;max-width:820px;margin:0 auto;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #111;">
+        <div>
+          <div style="font-size:10px;color:#aaa;letter-spacing:.12em;text-transform:uppercase;">IQC Station</div>
+          <div style="font-size:26px;font-weight:700;margin-top:4px;">Team Plan</div>
+        </div>
+        <div style="text-align:right;">
+          ${overallStr?`<div style="font-size:10px;color:#aaa;text-transform:uppercase;letter-spacing:.08em;">Target to finish all</div><div style="font-size:22px;font-weight:700;color:#111;">${overallStr}</div>`:''}
+          <div style="font-size:11px;color:#888;margin-top:${overallStr?'6px':'0'};">${totalUnits.toLocaleString()} units total · ${targetOnly.length} product${targetOnly.length!==1?'s':''}</div>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead><tr style="background:#f3f3f1;">
+          <th style="padding:10px 14px;text-align:center;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;width:36px;">#</th>
+          <th style="padding:10px 14px;text-align:left;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;">Product</th>
+          <th style="padding:10px 14px;text-align:center;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;">Quantity</th>
+          <th style="padding:10px 14px;text-align:center;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;">PO No.</th>
+          <th style="padding:10px 14px;text-align:center;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;">Received</th>
+          <th style="padding:10px 14px;text-align:center;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;">Target date</th>
+          <th style="padding:10px 14px;text-align:left;font-size:10px;color:#999;text-transform:uppercase;letter-spacing:.06em;border-bottom:2px solid #ddd;">Done ✓</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      ${fbRows.length ? `<div style="margin-top:26px;padding:20px 22px;background:#f4f2fa;border:2px solid #8a7ad0;border-radius:6px;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6a5ab0;margin-bottom:12px;">When the above is finished</div>
+        <div style="font-size:15px;color:#333;margin-bottom:12px;">Inspect the following at <strong>100%</strong> until the end of the shift — no target quantity.</div>
+        ${fbRows.map(r=>`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #ddd8ee;">
+          <div style="flex:1;min-width:200px;">
+            <div style="font-size:17px;font-weight:700;color:#111;">[${r.compCode}] ${r.compName}</div>
+            <div style="font-size:12px;color:#777;margin-top:2px;">${r.tester?r.tester+' only':'Anyone'}</div>
+          </div>
+          ${r.po?`<div style="background:#fff8c4;border:2px solid #d4c200;border-radius:5px;padding:7px 14px;text-align:center;">
+            <div style="font-size:9px;font-weight:700;letter-spacing:.1em;color:#8a7f00;">PO</div>
+            <div style="font-size:17px;font-weight:700;font-family:monospace;color:#5c5500;line-height:1.2;">${r.po}</div>
+          </div>`:''}
+        </div>`).join('')}
+      </div>` : ''}
+      <div style="margin-top:28px;font-size:11px;color:#bbb;text-align:right;">IQC Station</div>
+    </div>
+    `, mode);
+}
+
+function renderPlanner() {
+  const rowsEl=document.getElementById('pl-rows');
+  const summaryEl=document.getElementById('pl-summary');
+  const pool=_availTesters.length?_availTesters:uniq(_sessions.map(s=>s.tester));
+  const allFbGaps=[]; _sessions.forEach(s=>s.logs.forEach(l=>{if(l.gapMs)allFbGaps.push(l.gapMs);}));
+  const fbGs=gapStats(allFbGaps,'');
+  const fbSpd=fbGs?{ms:fbGs.mean,uph:fbGs.uph,isFallback:true}:null;
+
+  if(!_planRows.length){
+    rowsEl.innerHTML='<div class="empty" style="padding:24px;">No targets yet — paste from your IQC report above or add manually.</div>';
+    summaryEl.style.display='none'; return;
+  }
+
+  rowsEl.innerHTML=_planRows.map(row=>{
+    const deadline=new Date(row.deadline);
+    const {availableHrs,deductedMin}=plAvailableHrs(row.deadline);
+    const spd=plGetTesterSpeed(row.compCode,row.tester||null)||fbSpd;
+    const hrsNeeded=spd?row.qty*spd.ms/3600000:null;
+    const feasible=hrsNeeded!==null?hrsNeeded<=availableHrs:null;
+    const finishIn=feasible&&hrsNeeded?fmtHrs(availableHrs-hrsNeeded):null;
+    const tight=hrsNeeded&&availableHrs&&hrsNeeded>availableHrs*0.85&&feasible;
+    const deadlineStr=deadline.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+    const sugg=plGetSuggestions(row.compCode);
+    const borderCol=row.fallback?'#8a7ad0':(feasible===null?'var(--dark4)':feasible?(tight?'var(--accent)':'var(--pass)'):'var(--fail)');
+
+    return `<div style="background:var(--dark3);border:1px solid var(--dark4);border-left:3px solid ${borderCol};border-radius:var(--r);padding:16px;margin-bottom:12px;">
+      <!-- Title row -->
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:14px;font-weight:700;">[${escH(row.compCode)}] ${escH(row.compName)}</span>
+            ${row.fallback?`<span style="font-size:10px;font-weight:700;background:rgba(120,100,190,.2);color:#a898e0;border-radius:3px;padding:2px 7px;">100% FALLBACK</span>`:''}
+            <span style="display:inline-flex;align-items:center;gap:6px;background:${row.po?'rgba(232,224,0,.12)':'var(--dark2)'};border:1px solid ${row.po?'var(--accent)':'var(--dark4)'};border-radius:5px;padding:3px 9px;">
+              <span style="font-size:9px;font-weight:700;letter-spacing:.08em;color:${row.po?'var(--accent)':'var(--dim)'};">PO</span>
+              <input type="text" value="${escH(row.po||'')}" placeholder="add PO…" onchange="plSetPO(${row.id},this.value)"
+                style="background:none;border:none;outline:none;font-family:var(--mono);font-size:13px;font-weight:700;color:${row.po?'var(--accent)':'var(--mid)'};width:${row.po?Math.max(70,row.po.length*9):72}px;padding:0;"/>
+            </span>
+          </div>
+          <div style="font-size:12px;color:var(--mid);margin-top:3px;display:flex;gap:12px;flex-wrap:wrap;">
+            ${row.fallback
+              ? `<span>${row.tester?'For <strong style="color:var(--off-w);">'+escH(row.tester)+'</strong> only':'Shared — appears on everyone\'s sheet'}</span><span style="color:var(--dim);">No target quantity — inspect until end of shift</span>`
+              : `<span>By <strong style="color:var(--off-w);">${deadlineStr}</strong></span>
+                 <span>${fmtHrs(availableHrs)} available${deductedMin>0?` <span style="color:var(--dim);">(−${deductedMin}min breaks)</span>`:''}</span>
+                 ${spd?.isFallback?`<span style="color:var(--accent);">⚠ using team avg speed</span>`:''}`}
+          </div>
+        </div>
+        <button onclick="plRemoveRow(${row.id})" style="padding:4px 9px;font-size:11px;border-radius:4px;border:1px solid var(--dark4);background:none;color:var(--dim);cursor:pointer;flex-shrink:0;" onmouseover="this.style.color='var(--fail)';" onmouseout="this.style.color='var(--dim)';">✕</button>
+      </div>
+
+      <!-- Big target number -->
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:14px;">
+        ${row.fallback ? `<div style="font-size:13px;color:#a898e0;padding:10px 14px;background:rgba(120,100,190,.08);border-radius:var(--r);">Inspect every unit — no target number. Pick this up once the assigned work above is done.</div>` : `
+        <div style="text-align:center;">
+          <div style="font-size:42px;font-weight:700;line-height:1;color:var(--off-w);">${row.qty.toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--mid);margin-top:2px;">units</div>
+        </div>`}
+        ${!row.fallback&&hrsNeeded!==null?`<div style="text-align:center;">
+          <div style="font-size:28px;font-weight:700;line-height:1;color:var(--accent);">${fmtHrs(hrsNeeded)}</div>
+          <div style="font-size:11px;color:var(--mid);margin-top:2px;">est. at ${spd.uph}/hr</div>
+        </div>`:''}
+        ${!row.fallback&&feasible===true?`<div style="font-size:13px;color:${tight?'var(--accent)':'var(--pass)'};">${tight?'might be a bit tight — heads up ⚠':'should be fine ✓'}${finishIn?` · ${finishIn} to spare`:''}</div>`:''}
+        ${!row.fallback&&feasible===false?`<div style="font-size:13px;color:var(--fail);">might not make it — needs more time or another person</div>`:''}
+      </div>
+
+      <!-- Assignment + 3 suggestions -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;">
+        <div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:5px;">Who's doing this?</div>
+          <select onchange="plReassign(${row.id},this.value)"
+            style="padding:7px 12px;background:var(--dark2);border:1px solid var(--accent);border-radius:var(--r);font-family:var(--sans);font-size:13px;font-weight:600;color:var(--off-w);outline:none;min-width:160px;">
+            <option value="" ${!row.tester?'selected':''}>— not assigned —</option>
+            ${pool.map(t=>`<option value="${escH(t)}" ${row.tester===t?'selected':''}>${escH(t)}</option>`).join('')}
+          </select>
+        </div>
+        ${sugg&&sugg.options.length>1?`<div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:5px;">Quick pick <span style="font-weight:400;text-transform:none;">— recorded rate on this component</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${sugg.options.map(o=>`<button onclick="plReassign(${row.id},'${escH(o.tester)}')" style="padding:5px 10px;background:${row.tester===o.tester?'rgba(232,224,0,.12)':'var(--dark2)'};border:1px solid ${row.tester===o.tester?'var(--accent)':'var(--dark4)'};border-radius:5px;font-family:var(--sans);font-size:11px;font-weight:600;color:${row.tester===o.tester?'var(--accent)':'var(--mid)'};cursor:pointer;" title="${o.hasData?'Based on this inspector\'s recorded sessions on this component':'No recorded data for this component yet — using team average'}">${escH(o.tester)} · ${o.spd.uph}/hr${o.hasData?'':' <span style="opacity:.6;">(team avg)</span>'}</button>`).join('')}
+          </div>
+        </div>`:''}
+      </div>
+
+      <!-- Team plan fields: PO + optional per-product target date -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--dark4);">
+        <div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:5px;">Type</div>
+          <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;padding:6px 10px;background:${row.fallback?'rgba(120,100,190,.15)':'var(--dark2)'};border:1px solid ${row.fallback?'#8a7ad0':'var(--border)'};border-radius:var(--r);">
+            <input type="checkbox" ${row.fallback?'checked':''} onchange="plSetFallback(${row.id},this.checked)" style="width:15px;height:15px;cursor:pointer;accent-color:#8a7ad0;"/>
+            <span style="color:${row.fallback?'#a898e0':'var(--mid)'};font-weight:600;">100% — fallback work</span>
+          </label>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:5px;">Date received</div>
+          <input type="text" value="${row.received?plFmtDate(row.received):''}" placeholder="dd.mm.yyyy" onchange="plSetReceived(${row.id},this.value)"
+            style="padding:6px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--mono);font-size:12px;color:var(--off-w);outline:none;width:110px;"/>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:5px;">Target date <span style="font-weight:400;text-transform:none;">(optional — overrides overall)</span></div>
+          <input type="date" value="${row.targetDate||''}" onchange="plSetTargetDate(${row.id},this.value)"
+            style="padding:6px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;color:var(--off-w);outline:none;"/>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Summary
+  // ── Per-person instruction notes (editable, pre-filled from generated text) ──
+  const notePeople = [...new Set(_planRows.filter(r=>!r.fallback&&r.tester).map(r=>r.tester))].sort();
+  const notesEl = document.getElementById('pl-notes');
+  if (notesEl) {
+    notesEl.innerHTML = !notePeople.length ? '' :
+      '<div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border);">'
+      + '<div style="font-size:12px;font-weight:700;color:var(--off-w);margin-bottom:4px;">Instructions on each sheet</div>'
+      + '<div style="font-size:11px;color:var(--mid);margin-bottom:10px;">Generated from the plan. Edit any of these and your wording prints instead. Clear a box to go back to the generated text.</div>'
+      + notePeople.map(t => {
+          const gen = plFallbackText(t);
+          const cur = _planNotes[t] !== undefined ? _planNotes[t] : '';
+          return '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:8px;">'
+            + '<div style="font-size:12px;font-weight:600;min-width:110px;padding-top:7px;">'+escH(t)+'</div>'
+            + '<textarea onchange="plSetNote(\''+escH(t)+'\',this.value)" rows="2" placeholder="'+escH(gen||'No fallback work set — add a 100% row above.')+'" '
+            + 'style="flex:1;padding:7px 10px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;color:var(--off-w);outline:none;resize:vertical;">'+escH(cur)+'</textarea>'
+            + '</div>';
+        }).join('')
+      + '</div>';
+  }
+
+  let totalHrs=0,feasCount=0;
+  const targetRows=_planRows.filter(r=>!r.fallback);
+  targetRows.forEach(row=>{
+    const spd=plGetTesterSpeed(row.compCode,row.tester||null)||fbSpd;
+    const {availableHrs}=plAvailableHrs(row.deadline);
+    const hrs=spd?row.qty*spd.ms/3600000:0;
+    totalHrs+=hrs;
+    if(hrs>0&&hrs<=availableHrs) feasCount++;
+  });
+  const atRisk=targetRows.length-feasCount;
+  const fbCount=_planRows.length-targetRows.length;
+  summaryEl.style.display='block';
+  document.getElementById('pl-summary-rows').innerHTML=`
+    <div class="stat-row">
+      ${[['Targets',targetRows.length,''],['Total est.',fmtHrs(totalHrs),'var(--accent)'],['On track',feasCount,feasCount===targetRows.length?'var(--pass)':'var(--accent)'],['Heads up',atRisk,atRisk>0?'var(--accent)':'var(--mid)'],['Fallback',fbCount,fbCount?'#a898e0':'var(--mid)']].map(([l,v,c])=>`<div class="stat"><div class="stat-val" style="font-size:22px;color:${c||'var(--off-w)'};">${v}</div><div class="stat-label">${l}</div></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mid);margin-bottom:5px;">📄 Team target date <span style="font-weight:400;text-transform:none;">— overall deadline for the whole batch (for Team plan print)</span></div>
+        <input type="date" id="pl-team-deadline" value="${_teamDeadline||''}" onchange="_teamDeadline=this.value;"
+          style="padding:7px 12px;background:var(--dark2);border:1px solid var(--accent);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;"/>
+      </div>
+      <div style="font-size:11px;color:var(--mid);align-self:center;">Individual products can override this with their own target date above.</div>
+    </div>
+    <div style="font-size:11px;color:var(--dim);margin-top:10px;">${plBreakSummary()}</div>`;
+}
+
+// Opens a printable window. mode 'pdf' adds an on-screen hint (hidden when printing)
+// telling the user to choose "Save as PDF" as the destination.
+function plOpenPrintWindow(title, bodyHtml, mode) {
+  const isPdf = mode === 'pdf';
+  const hint = isPdf ? `<div class="no-print" style="position:sticky;top:0;z-index:99;background:#1a1a18;color:#e8e000;font-family:Arial,sans-serif;font-size:13px;padding:12px 20px;text-align:center;border-bottom:2px solid #e8e000;">
+      <strong>To save as PDF:</strong> in the print dialog, set <strong>Destination</strong> to <strong>&ldquo;Save as PDF&rdquo;</strong>, then click Save.
+      <button onclick="window.print()" style="margin-left:14px;padding:5px 14px;background:#e8e000;color:#1a1a18;border:none;border-radius:4px;font-weight:700;font-size:12px;cursor:pointer;">Open dialog</button>
+    </div>` : '';
+  const win = window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+    <style>
+      @media print{ body{margin:0;} .no-print{display:none!important;}
+        input[type=checkbox]{-webkit-print-color-adjust:exact;print-color-adjust:exact;} }
+      body{margin:0;}
+    </style></head><body>${hint}${bodyHtml}</body></html>`);
+  win.document.close();
+  if (!isPdf) setTimeout(()=>win.print(), 400);
+  return win;
+}
+
+function fmtHrs(hrs){
+  if(!hrs||hrs<=0) return '—';
+  if(hrs<1) return Math.round(hrs*60)+' min';
+  const h=Math.floor(hrs), m=Math.round((hrs-h)*60);
+  return m>0?`${h}h ${m}m`:`${h}h`;
+}
+
+// ── Print plan ────────────────────────────────────────────────────────────────
+function plPrint(mode) {
+  if(!_planRows.length){toast('No targets to print.');return;}
+  const showEst = document.getElementById('pl-show-est')?.checked !== false;
+  const shiftKey=parseInt(document.getElementById('pl-shift')?.value||8);
+  const shift=PL_SHIFTS[shiftKey]||PL_SHIFTS[8];
+  const today=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const allFbGaps=[]; _sessions.forEach(s=>s.logs.forEach(l=>{if(l.gapMs)allFbGaps.push(l.gapMs);}));
+  const fbGs=gapStats(allFbGaps,'');
+  const fbSpd=fbGs?{ms:fbGs.mean,uph:fbGs.uph}:null;
+  const byTester={};
+  _planRows.filter(r=>!r.fallback).forEach(row=>{const t=row.tester||'Unassigned';if(!byTester[t])byTester[t]=[];byTester[t].push(row);});
+  // Anyone with only fallback work still needs a sheet
+  _planRows.filter(r=>r.fallback&&r.tester).forEach(row=>{ if(!byTester[row.tester]) byTester[row.tester]=[]; });
+  const pages=Object.entries(byTester).map(([tester,rows])=>{
+    const rowsHtml=rows.map((row,i)=>{
+      const spd=plGetTesterSpeed(row.compCode,tester)||fbSpd;
+      const hrs=spd?row.qty*spd.ms/3600000:null;
+      const {availableHrs}=plAvailableHrs(row.deadline);
+      const feasible=hrs!==null?hrs<=availableHrs:null;
+      const tight=hrs&&availableHrs&&hrs>availableHrs*0.85&&feasible;
+      const deadlineStr=new Date(row.deadline).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+      return `<tr>
+        <td style="padding:14px 12px;border-bottom:1px solid #eee;vertical-align:top;">
+          <input type="checkbox" style="width:20px;height:20px;margin-top:2px;cursor:pointer;accent-color:#222;">
+        </td>
+        <td style="padding:14px 12px;border-bottom:1px solid #eee;vertical-align:top;">
+          <div style="font-size:13px;font-weight:700;">[${row.compCode}]</div>
+          <div style="font-size:12px;color:#555;margin-top:2px;">${row.compName}</div>
+          ${row.po?`<div style="display:inline-block;margin-top:5px;background:#fff8c4;border:1.5px solid #d4c200;border-radius:4px;padding:3px 9px;"><span style="font-size:9px;font-weight:700;letter-spacing:.08em;color:#8a7f00;">PO</span> <span style="font-size:13px;font-weight:700;font-family:monospace;color:#5c5500;">${row.po}</span></div>`:''}
+          ${row.received?`<div style="font-size:10px;color:#999;margin-top:3px;">Received ${plFmtDate(row.received)}</div>`:''}
+        </td>
+        <td style="padding:14px 12px;border-bottom:1px solid #eee;text-align:center;vertical-align:top;">
+          <div style="font-size:26px;font-weight:700;line-height:1;">${row.qty.toLocaleString()}</div>
+          <div style="font-size:10px;color:#888;margin-top:2px;">units</div>
+        </td>
+        ${showEst?`<td style="padding:14px 12px;border-bottom:1px solid #eee;text-align:center;vertical-align:top;">
+          <div style="font-size:16px;font-weight:600;">${hrs?fmtHrs(hrs):'—'}</div>
+          ${spd?`<div style="font-size:10px;color:#888;">${spd.uph}/hr</div>`:''}
+        </td>`:''}
+        <td style="padding:14px 12px;border-bottom:1px solid #eee;text-align:center;vertical-align:top;">
+          <div style="font-size:13px;font-weight:600;">${deadlineStr}</div>
+        </td>
+        <td style="padding:14px 12px;border-bottom:1px solid #eee;vertical-align:top;">
+          <div style="border:1px solid #ccc;border-radius:4px;padding:4px 8px;font-size:11px;color:#aaa;min-width:60px;min-height:28px;"></div>
+        </td>
+      </tr>`;
+    }).join('');
+    return `<div style="page-break-after:always;padding:36px;font-family:Arial,sans-serif;max-width:820px;margin:0 auto;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;padding-bottom:14px;border-bottom:2px solid #111;">
+        <div>
+          <div style="font-size:10px;color:#aaa;letter-spacing:.1em;text-transform:uppercase;">IQC Station</div>
+          <div style="font-size:28px;font-weight:700;margin-top:4px;">${tester}</div>
+          <div style="font-size:12px;color:#888;margin-top:2px;">Shift ${shift.label}</div>
+        </div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;">
+        <thead><tr style="background:#f3f3f1;">
+          <th style="padding:9px 12px;text-align:left;font-size:10px;color:#aaa;text-transform:uppercase;border-bottom:2px solid #ddd;width:36px;">Done</th>
+          <th style="padding:9px 12px;text-align:left;font-size:10px;color:#aaa;text-transform:uppercase;border-bottom:2px solid #ddd;">Component</th>
+          <th style="padding:9px 12px;text-align:center;font-size:10px;color:#aaa;text-transform:uppercase;border-bottom:2px solid #ddd;">Target</th>
+          ${showEst?`<th style="padding:9px 12px;text-align:center;font-size:10px;color:#aaa;text-transform:uppercase;border-bottom:2px solid #ddd;">Est. time</th>`:''}
+          <th style="padding:9px 12px;text-align:center;font-size:10px;color:#aaa;text-transform:uppercase;border-bottom:2px solid #ddd;">Finish by</th>
+          <th style="padding:9px 12px;text-align:left;font-size:10px;color:#aaa;text-transform:uppercase;border-bottom:2px solid #ddd;">Count done</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      ${(() => {
+        const custom = _planNotes[tester] && _planNotes[tester].trim();
+        // Fallback rows that apply to this person: their own first, else the shared ones
+        const mine   = _planRows.filter(r => r.fallback && r.tester === tester);
+        const shared = _planRows.filter(r => r.fallback && !r.tester);
+        const fbList = mine.length ? mine : shared;
+        if (!custom && !fbList.length) return '';
+        return `<div style="margin-top:22px;padding:20px 22px;background:#f4f2fa;border:2px solid #8a7ad0;border-radius:6px;">
+          <div style="font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6a5ab0;margin-bottom:12px;">When you've finished the above</div>
+          ${custom ? `<div style="font-size:15px;color:#333;line-height:1.6;">${custom}</div>` : `
+            <div style="font-size:15px;color:#333;margin-bottom:12px;">Inspect the following at <strong>100%</strong> until the end of the shift — no target quantity.</div>
+            ${fbList.map(r=>`<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid #ddd8ee;">
+              <div style="flex:1;min-width:200px;">
+                <div style="font-size:17px;font-weight:700;color:#111;">[${r.compCode}] ${r.compName}</div>
+              </div>
+              ${r.po?`<div style="background:#fff8c4;border:2px solid #d4c200;border-radius:5px;padding:7px 14px;text-align:center;">
+                <div style="font-size:9px;font-weight:700;letter-spacing:.1em;color:#8a7f00;">PO</div>
+                <div style="font-size:17px;font-weight:700;font-family:monospace;color:#5c5500;line-height:1.2;">${r.po}</div>
+              </div>`:''}
+            </div>`).join('')}
+          `}
+        </div>`;
+      })()}
+      <div style="margin-top:24px;font-size:11px;color:#bbb;text-align:right;">IQC Station Line Tracker</div>
+    </div>`;
+  }).join('');
+  plOpenPrintWindow('IQC Plan — ' + today, pages, mode);
+}
+
+</script>
+</body>
+</html>
