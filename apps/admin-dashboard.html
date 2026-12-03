@@ -1655,6 +1655,8 @@ function closeModal() { document.getElementById('modal-bg').classList.add('hidde
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 // ══ PLANNER ══════════════════════════════════════════════════════════════════
 let _planRows    = [];  // { id, compCode, compName, qty, deadline, tester, po, received, targetDate, fallback }
+let _planRowSeq  = 0;    // monotonic row-id source — guarantees every row id is unique
+const plNewId    = () => ++_planRowSeq;
 let _planNotes   = {};  // { testerName: 'edited instruction text' }  — blank = use generated
 let _availTesters = []; // who's in today
 
@@ -2057,8 +2059,7 @@ function plImportPaste() {
     const tester = sugg ? sugg.primary.tester : '';
     const received = !isNaN(recvCol) ? plParseFlexDate(r[recvCol]) : '';
     const po       = !isNaN(poCol)   ? (r[poCol]!==undefined?String(r[poCol]).trim():'') : '';
-    // Unique ID: use index-based to avoid Date.now() collision in tight loops
-    _planRows.push({ id: Date.now() * 100000 + _planRows.length, compCode, compName, qty: rawQty, deadline, tester, received, po });
+    _planRows.push({ id: plNewId(), compCode, compName, qty: rawQty, deadline, tester, received, po });
     added++;
   });
 
@@ -2092,7 +2093,7 @@ function plAddRow() {
   const compName=opt?opt.textContent.replace(/^\[.*?\]\s*/,''):compCode;
   const sugg=plGetSuggestions(compCode);
   const tester=sugg?sugg.primary.tester:'';
-  _planRows.push({id:Date.now(),compCode,compName,qty:isFb?0:qty,deadline,tester:isFb?'':tester,fallback:!!isFb});
+  _planRows.push({id:plNewId(),compCode,compName,qty:isFb?0:qty,deadline,tester:isFb?'':tester,fallback:!!isFb});
   if(document.getElementById('pl-new-fallback')) document.getElementById('pl-new-fallback').checked=false;
   document.getElementById('pl-qty').value='';
   document.getElementById('pl-deadline').value='';
