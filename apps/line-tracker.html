@@ -344,8 +344,8 @@ html,body{height:100%;width:100%;font-family:var(--sans);background:var(--dark);
       </div>
 
       <div class="field">
-        <label>Your name</label>
-        <input type="text" id="inp-name" placeholder="e.g. Alex" autocomplete="off" spellcheck="false">
+        <label>Station / line ID <span style="font-weight:400;color:var(--dim);font-size:11px;">— optional, not a personal name</span></label>
+        <input type="text" id="inp-name" placeholder="e.g. Station 1 or Line A" autocomplete="off" spellcheck="false">
       </div>
 
       <!-- Manual component — shown when no preset loaded -->
@@ -731,14 +731,10 @@ document.addEventListener('keydown', e => {
 
 // ══ SESSION START ═════════════════════════════════════════════════════════════
 function startSession() {
+  // Identity is optional and should not be a personal name. Default to a generic
+  // label so exported CSVs carry no person's identity.
   const name = document.getElementById('inp-name').value.trim();
-  if (!name) {
-    const inp = document.getElementById('inp-name');
-    inp.style.borderColor = 'var(--fail)';
-    setTimeout(() => inp.style.borderColor = '', 1200);
-    inp.focus(); return;
-  }
-  _tester       = name;
+  _tester       = name || 'Operator';
   _target       = parseInt(document.getElementById('inp-target').value) || null;
   _noPO         = document.getElementById('inp-no-po').checked;
   _poNumber     = _noPO ? '' : document.getElementById('inp-po').value.trim();

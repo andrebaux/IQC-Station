@@ -203,7 +203,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
   <div class="drop-box" id="drop-box" onclick="document.getElementById('csv-in').click()">
     <div style="font-size:36px;">📂</div>
     <h2>Drop CSV files here</h2>
-    <p>Drop one or many — one file per tester session.<br>Drag more files at any time to add to the view.</p>
+    <p>Drop one or many — one file per inspection session.<br>Sessions group by station / line label, not by person.<br>Drag more files at any time to add to the view.</p>
   </div>
   <div class="drop-hint">All data stays on your computer · No server needed</div>
 </div>
@@ -212,7 +212,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
 <div id="dashboard">
   <div class="tabs">
     <button class="tab active" onclick="showTab('overview')">Overview</button>
-    <button class="tab" onclick="showTab('testers')">Testers</button>
+    <button class="tab" onclick="showTab('testers')">Stations</button>
     <button class="tab" onclick="showTab('components')">Components</button>
     <button class="tab" onclick="showTab('defects')">Defects</button>
     <button class="tab" onclick="showTab('sessions')">Sessions</button>
@@ -226,11 +226,11 @@ tr:hover td{background:rgba(255,255,255,.02);}
       <div id="ov-stats" class="stat-row"></div>
       <div class="two-col">
         <div class="card">
-          <div class="card-title">Units/hr by tester</div>
+          <div class="card-title">Units/hr by station</div>
           <div id="ov-speed"></div>
         </div>
         <div class="card">
-          <div class="card-title">Pass rate by tester</div>
+          <div class="card-title">Pass rate by station</div>
           <div id="ov-pass"></div>
         </div>
       </div>
@@ -276,7 +276,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Tester comparison <span style="font-weight:400;text-transform:none;font-size:11px;">— click a row to drill down</span></div>
+        <div class="card-title">Station comparison <span style="font-weight:400;text-transform:none;font-size:11px;">— click a row to drill down</span></div>
         <div class="tbl-wrap"><table id="t-table"></table></div>
       </div>
       <div class="two-col">
@@ -291,7 +291,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
       </div>
       <div class="card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <div class="card-title" style="margin-bottom:0;">Speed trend — is each tester getting faster over time?</div>
+          <div class="card-title" style="margin-bottom:0;">Speed trend — is each station getting faster over time?</div>
           <select id="t-trend-period" onchange="renderTesters()" style="padding:3px 8px;background:var(--dark3);border:1px solid var(--border);border-radius:4px;font-family:var(--sans);font-size:11px;color:var(--mid);outline:none;">
             <option value="session" selected>Per session</option>
             <option value="week">Weekly avg</option>
@@ -301,8 +301,8 @@ tr:hover td{background:rgba(255,255,255,.02);}
         <div id="t-speed-trend"></div>
       </div>
       <div class="card">
-        <div class="card-title">Cross-tester consistency — same component, different testers</div>
-        <div style="font-size:11px;color:var(--mid);margin-bottom:12px;margin-top:-8px;">How closely do testers agree on pass/fail rate for the same component?</div>
+        <div class="card-title">Cross-station consistency — same component, different stations</div>
+        <div style="font-size:11px;color:var(--mid);margin-bottom:12px;margin-top:-8px;">How closely do stations agree on pass/fail rate for the same component?</div>
         <div id="t-consistency"></div>
       </div>
     </div>
@@ -310,7 +310,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
     <!-- ══ COMPONENTS ══ -->
     <div class="panel" id="p-components">
       <div class="filters">
-        <div class="fg"><label>Tester</label>
+        <div class="fg"><label>Station</label>
           <select id="c-tester" onchange="renderComponents()"><option value="">All</option></select>
         </div>
       </div>
@@ -345,7 +345,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
         <div class="fg"><label>Component</label>
           <select id="d-comp" onchange="renderDefects()"><option value="">All</option></select>
         </div>
-        <div class="fg"><label>Tester</label>
+        <div class="fg"><label>Station</label>
           <select id="d-tester" onchange="renderDefects()"><option value="">All</option></select>
         </div>
       </div>
@@ -362,7 +362,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
     <!-- ══ SESSIONS ══ -->
     <div class="panel" id="p-sessions">
       <div class="filters">
-        <div class="fg"><label>Tester</label>
+        <div class="fg"><label>Station</label>
           <select id="s-tester" onchange="renderSessions()"><option value="">All</option></select>
         </div>
         <div class="fg"><label>Component</label>
@@ -390,7 +390,7 @@ tr:hover td{background:rgba(255,255,255,.02);}
         <div class="fg"><label>Show</label>
           <select id="out-view" onchange="renderPerformance()">
             <option value="date" selected>By day</option>
-            <option value="tester">By person</option>
+            <option value="tester">By station</option>
             <option value="comp">By component</option>
           </select>
         </div>
@@ -454,11 +454,11 @@ tr:hover td{background:rgba(255,255,255,.02);}
             </select>
             <button onclick="plAddAvailTester()" style="padding:7px 14px;background:var(--dark3);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;" onmouseover="this.style.color='var(--off-w)';" onmouseout="this.style.color='var(--mid)';">+ Add</button>
             <span style="color:var(--dim);font-size:12px;">or</span>
-            <input type="text" id="pl-avail-new" placeholder="type a new name…" onkeydown="if(event.key==='Enter')plAddNewTester()"
+            <input type="text" id="pl-avail-new" placeholder="e.g. Station 2…" onkeydown="if(event.key==='Enter')plAddNewTester()"
               style="padding:7px 12px;background:var(--dark2);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:13px;color:var(--off-w);outline:none;min-width:150px;"/>
             <button onclick="plAddNewTester()" style="padding:7px 14px;background:var(--dark3);border:1px solid var(--border);border-radius:var(--r);font-family:var(--sans);font-size:12px;font-weight:600;color:var(--mid);cursor:pointer;" onmouseover="this.style.color='var(--off-w)';" onmouseout="this.style.color='var(--mid)';">+ Add new</button>
           </div>
-          <div style="font-size:11px;color:var(--dim);margin-top:6px;">New inspectors have no recorded speed yet — their estimates use the team average until they've logged sessions.</div>
+          <div style="font-size:11px;color:var(--dim);margin-top:6px;">New stations have no recorded speed yet — their estimates use the overall average until they've logged sessions.</div>
           <div id="pl-avail-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;"></div>
         </div>
 
@@ -846,7 +846,7 @@ function initFilters() {
   // Planner available tester selector
   const plAvailSel = document.getElementById('pl-avail-sel');
   if (plAvailSel) {
-    plAvailSel.innerHTML = '<option value="">— add tester —</option>';
+    plAvailSel.innerHTML = '<option value="">— add station —</option>';
     testers.forEach(v => { const o=document.createElement('option'); o.value=o.textContent=v; plAvailSel.appendChild(o); });
   }
 }
@@ -965,7 +965,7 @@ function renderOverview() {
 
   // Recent sessions table
   document.getElementById('ov-recent').innerHTML = `
-    <thead><tr><th>Date</th><th>Tester</th><th>Components</th><th>Total</th><th>Failed</th><th>Pass rate</th><th>Units/hr</th></tr></thead>
+    <thead><tr><th>Date</th><th>Station</th><th>Components</th><th>Total</th><th>Failed</th><th>Pass rate</th><th>Units/hr</th></tr></thead>
     <tbody>${s.slice(0, 10).map((x, i) => `<tr style="cursor:pointer;" onclick="openModal(${_sessions.indexOf(x)})">
       <td class="mono dim">${escH(x.date)}</td>
       <td class="bold">${escH(x.tester)}</td>
@@ -1045,7 +1045,7 @@ function renderTesters() {
 
   const best = rows[0];
   document.getElementById('t-table').innerHTML = !rows.length ? '<tr><td class="empty" colspan="8">No data.</td></tr>' :
-    `<thead><tr><th>Tester</th><th>Sessions</th><th>Total units</th><th>Failed</th><th>Pass rate</th><th>Avg units/hr</th><th>Avg time/unit</th><th>Fastest unit</th></tr></thead>
+    `<thead><tr><th>Station</th><th>Sessions</th><th>Total units</th><th>Failed</th><th>Pass rate</th><th>Avg units/hr</th><th>Avg time/unit</th><th>Fastest unit</th></tr></thead>
     <tbody>${rows.map((r, i) => `<tr style="cursor:pointer;" onclick="openTesterDetail('${escH(r.tester)}')">
       <td class="bold">${escH(r.tester)}</td>
       <td class="mono dim">${r.sessions}</td>
@@ -1132,7 +1132,7 @@ function renderTesters() {
       `<div style="margin-bottom:8px;">${trendLegend}</div>
        <svg viewBox="0 0 ${W} ${H+16}" style="width:100%;overflow:visible;">${grids}${trendLines}${xLabels}</svg>`;
   } else {
-    document.getElementById('t-speed-trend').innerHTML = '<div class="empty">Need at least 2 data points per tester to show trend.</div>';
+    document.getElementById('t-speed-trend').innerHTML = '<div class="empty">Need at least 2 data points per station to show trend.</div>';
   }
 
   // ── Cross-tester consistency ──────────────────────────────────────────────
@@ -1160,7 +1160,7 @@ function renderTesters() {
     .sort((a,b)=>b.spread-a.spread);
 
   document.getElementById('t-consistency').innerHTML = !consistRows.length
-    ? '<div class="empty">Need 2+ testers each with 5+ units on the same component.</div>'
+    ? '<div class="empty">Need 2+ stations each with 5+ units on the same component.</div>'
     : consistRows.map(r=>`
       <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border);">
         <div style="font-size:12px;font-weight:700;margin-bottom:6px;">[${escH(r.code)}] ${escH(r.name)} <span style="font-weight:400;font-size:11px;color:${r.spread<=3?'var(--pass)':r.spread<=8?'var(--accent)':'var(--fail)'};">${r.spread<=3?'✓ Consistent':'⚠ '+r.spread+'% spread'}</span></div>
@@ -1325,7 +1325,7 @@ function renderDefects() {
     rows.map(([r, d]) => barRow(r, d.count, maxCount, 'var(--fail)')).join('');
 
   document.getElementById('d-table').innerHTML = !rows.length ? '' :
-    `<thead><tr><th>Defect reason</th><th>Count</th><th>% of units</th><th>Components affected</th><th>Testers reporting</th></tr></thead>
+    `<thead><tr><th>Defect reason</th><th>Count</th><th>% of units</th><th>Components affected</th><th>Stations reporting</th></tr></thead>
     <tbody>${rows.map(([r, d]) => `<tr>
       <td class="bold">${escH(r)}</td>
       <td class="mono red bold">${d.count}</td>
@@ -1342,7 +1342,7 @@ function renderSessions() {
   const sess    = filter({ tester: testerF || undefined, comp: compF || undefined });
 
   document.getElementById('s-table').innerHTML = !sess.length ? '<tr><td class="empty" colspan="8">No sessions.</td></tr>' :
-    `<thead><tr><th>Date</th><th>Tester</th><th>Components</th><th>Total</th><th>Passed</th><th>Failed</th><th>Pass rate</th><th>Units/hr</th></tr></thead>
+    `<thead><tr><th>Date</th><th>Station</th><th>Components</th><th>Total</th><th>Passed</th><th>Failed</th><th>Pass rate</th><th>Units/hr</th></tr></thead>
     <tbody>${sess.map(s => `<tr style="cursor:pointer;" onclick="openModal(${_sessions.indexOf(s)})">
       <td class="mono dim">${escH(s.date)}</td>
       <td class="bold">${escH(s.tester)}</td>
